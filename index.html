@@ -188,11 +188,10 @@ Paddington 12"></textarea>
 .slot.up{transform:rotateX(180deg)}
 .face{position:absolute;inset:0;display:flex;align-items:center;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid #4c7ef0}
 .front{justify-content:center;background:linear-gradient(#2152c6,#0e2f80)}
-.front span{font-family:Anton;font-size:clamp(20px,3.4vw,48px);font-size:clamp(20px,min(40cqh,9cqw),84px);background:var(--bg);border:2px solid #4c7ef0;border-radius:50%;width:1.6em;height:1.6em;display:grid;place-items:center}
-.back{transform:rotateX(180deg);background:linear-gradient(#3a74f2,#1747bd);justify-content:space-between;gap:8px;padding:0 12px;font-weight:800;font-size:clamp(14px,2.4vw,34px);font-size:clamp(14px,min(34cqh,8.2cqw),96px);padding:0 3cqw;gap:2.5cqw;text-transform:uppercase;line-height:1.05;letter-spacing:.01em}
-.slot.long .back em{font-size:.78em}
+.front span{font-family:Anton;font-size:clamp(20px,3.4vw,48px);background:var(--bg);border:2px solid #4c7ef0;border-radius:50%;width:1.6em;height:1.6em;display:grid;place-items:center}
+.back{transform:rotateX(180deg);background:linear-gradient(#3a74f2,#1747bd);justify-content:space-between;gap:8px;padding:0 12px;font-weight:800;font-size:clamp(14px,2.4vw,34px);text-transform:uppercase;line-height:1.1}
 .slot.late .back{background:linear-gradient(#5a6c9c,#38466e)}
-.back em{font-style:normal;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.back em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
 .back i{font-style:normal;font-family:Anton;background:var(--bg);padding:.06em .4em;border-radius:.2em;font-size:1.15em;flex:none}
 .slot.none .front{background:#0a1f55;border-color:#17327c}.slot.none .front span{display:none}
 .play .slot:not(.none){cursor:pointer}
@@ -224,7 +223,14 @@ Paddington 12"></textarea>
 #more .adj b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #more .adj button{padding:6px 10px}
 @media (max-height:520px){#game{gap:5px;padding:6px 10px}.team,.pot{padding:2px 10px;border-width:2px}#q{padding:5px 12px}#grid{padding:6px;gap:6px;border-width:3px}.marks{min-height:12px}#dock button{min-height:40px;font-size:14px;padding:4px 8px}#tip{display:none}}
-@media (max-width:560px) and (orientation:portrait){#grid{grid-auto-flow:row;grid-template-columns:1fr}}
+@media (max-width:560px) and (orientation:portrait){#grid{grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:none!important;grid-auto-rows:minmax(34px,1fr)}}
+/* TV-sized screens: answers fill their tiles */
+@media (min-width:900px) and (min-height:500px){
+.front span{font-size:clamp(20px,min(40cqh,9cqw),84px)}
+.back{font-size:clamp(14px,min(34cqh,8.2cqw),96px);padding:0 3cqw;gap:2.5cqw;line-height:1.05;letter-spacing:.01em}
+.back em{text-overflow:clip;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.slot.long .back em{font-size:.78em}
+}
 </style>
 <main id="game" hidden>
   <div class="top">

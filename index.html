@@ -330,7 +330,7 @@ function buzz(t0,dur){const a=audio();if(!a)return;const t=a.currentTime+t0,out=
   const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.Q.value=2;ws.connect(lp);lp.connect(out);
   osc(a,'sawtooth',146,t,dur,ws,.45);osc(a,'sawtooth',153,t,dur,ws,.45);osc(a,'square',73,t,dur,ws,.35);osc(a,'square',220,t,dur,ws,.12)}
 function brass(f,t0,dur,vol){const a=audio();if(!a)return;const t=a.currentTime+t0,out=env(a,t,vol,dur,.03),lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(900,t);lp.frequency.linearRampToValueAtTime(3200,t+.08);lp.connect(out);osc(a,'sawtooth',f,t,dur,lp,.5);osc(a,'sawtooth',f*1.006,t,dur,lp,.5)}
-const sfx={
+const synth={
   ding(){bell(1568,0,1.5,.34)},
   top(){bell(1568,0,1.6,.32);bell(2093,.16,1.8,.3);[2637,3136,3520].forEach((f,i)=>bell(f,.32+i*.06,.6,.08))},
   soft(){bell(1175,0,.9,.14)},
@@ -339,7 +339,24 @@ const sfx={
   win(){bell(2637,0,.5,.18);bell(3136,.08,.9,.2);[523,659,784,1047].forEach((f,i)=>brass(f,.12+i*.09,.55,.12));brass(1047,.5,1.1,.14)},
   end(){[[523,0],[659,.18],[784,.36],[1047,.54],[784,.9],[1047,1.08]].forEach(([f,t])=>brass(f,t,.7,.15));brass(523,1.08,1.6,.1);brass(659,1.08,1.6,.1)}
 };
-document.addEventListener('pointerdown',()=>{audio();heard=true;$('#sndTip').hidden=true},{passive:true});
+/* sound files, with the code-made sounds as a backup */
+const SND=['ding','buzzer','round','winner'],bufs={};
+async function loadSounds(){
+const a=audio();if(!a)return;
+  await Promise.all(SND.map(async k=>{try{const ab=await fetch('sounds/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});bufs[k]=await new Promise((ok,no)=>a.decodeAudioData(ab,ok,no))}catch(e){}}))}
+function play(k,vol){const a=audio(),b=bufs[k];if(!a||!b)return false;const s=a.createBufferSource(),g=a.createGain();g.gain.value=vol==null?1:vol;s.buffer=b;s.connect(g);g.connect(master);s.start();return true}
+let soundsLoading=null;function ensureSounds(){if(!soundsLoading&&audio())soundsLoading=loadSounds();return soundsLoading}
+const sfx={
+  ding(){play('ding')||synth.ding()},
+  top(){play('ding')||synth.top()},
+  soft(){play('ding',.4)||synth.soft()},
+  x(){play('buzzer')||synth.x()},
+  steal(){},
+  win(){play('round')||synth.win()},
+  end(){play('winner')||synth.end()}
+};
+window.__feud={bufs};
+document.addEventListener('pointerdown',()=>{audio();ensureSounds();heard=true;$('#sndTip').hidden=true},{passive:true});
 
 /* ---------- game rules ---------- */
 function save(){if(view!=='board'){store.set('feud.game',G);push()}}

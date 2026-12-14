@@ -848,21 +848,24 @@ function peerLink(){
     if(peer&&!peer.destroyed&&peer.disconnected){try{peer.destroy()}catch(e){}peer=null}
     if(!peer||peer.destroyed){peer=new Peer(window.FEUD_PEER||{});await new Promise(r=>{peer.on('open',r);peer.on('error',()=>{state='fail';render();r()})})}
     if(state==='fail')return;
-    try{conn&&conn.close()}catch(e){}
-    conn=peer.connect(PRE+code,{reliable:true});
-    conn.on('open',()=>{state='ok';try{conn.send({vol})}catch(e){}push();render()});
-    conn.on('data',d=>{if(d&&d.need)push();if(d&&d.tested)onTested(d)});
-    conn.on('close',()=>{state='lost';render()});
-    conn.on('error',()=>{state='fail';render()});
-    setTimeout(()=>{if(state==='connecting'){state='fail';render()}},9000);
+    drop();
+    /* every handler checks it still belongs to the current link, so an old TV's late "closed" signal can't knock out the new one */
+    const lk=conn=peer.connect(PRE+code,{reliable:true});
+    lk.on('open',()=>{if(conn!==lk)return;state='ok';try{lk.send({vol})}catch(e){}push();render()});
+    lk.on('data',d=>{if(conn!==lk)return;if(d&&d.need)push();if(d&&d.tested)onTested(d)});
+    lk.on('close',()=>{if(conn!==lk)return;state='lost';render()});
+    lk.on('error',()=>{if(conn!==lk)return;state='fail';render()});
+    setTimeout(()=>{if(conn===lk&&state==='connecting'){state='fail';render()}},9000);
   }
+  /* let go of the current TV: tell it to go back to its code screen, then close */
+  function drop(){const c=conn;conn=null;if(!c)return;try{if(c.open)c.send({idle:1})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},150)}
   $('#codeGo').onclick=()=>connect($('#codeIn').value);
   $('#codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')connect($('#codeIn').value)});
   $('#codeIn').value=store.get('feud.code')||'';
   return{
     linked:()=>state==='ok',
     state:()=>state,code:()=>code,connect:c=>connect(c),
-    relink(){try{conn&&conn.close()}catch(e){}conn=null;state='off';$('#codeIn').value='';store.set('feud.code','')},
+    relink(){drop();state='off';$('#codeIn').value='';store.set('feud.code','');setTimeout(()=>{scrollTo(0,0);$('#codeIn').focus()},60)},
     send(g){if(conn&&conn.open)try{conn.send(g)}catch(e){}},
     render(){
       if(view==='board')startBoard();

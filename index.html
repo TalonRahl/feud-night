@@ -143,6 +143,7 @@ Paddington 12"></textarea>
     <div class="go">
       <button class="gold" data-go="host"><span id="startLbl">Start and link the TV</span><small>You'll type the 4-letter code the TV is showing. You see every answer; the TV only sees what you reveal.</small></button>
       <button class="ghost" data-go="play">Play on one screen instead<small>No separate TV device: this screen shows the board and you tap the tiles on it (good for AirPlay mirroring).</small></button>
+      <button class="ghost" id="fmOnly">Fast Money only<small>Just the bonus round on the linked TV: two players, the same five questions, 200 points to win. You can also start it when a game ends.</small></button>
     </div>
     <ol class="how">
       <li><b>TV:</b> open this web address on the TV's device and tap This is the TV. A big 4-letter code appears.</li>
@@ -276,10 +277,89 @@ Paddington 12"></textarea>
 #hX{font-family:Anton;font-size:28px;color:var(--red);letter-spacing:.1em}
 #hc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #hc button:only-child,#hc .wide{grid-column:1/-1}
+.fmHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px}
+.fmHead h2{font-size:34px;color:var(--gold);margin:0}
+.fmHead span{color:var(--mut);font-weight:700;font-size:14px;text-align:right}
+.fmTot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
+.fmTot div{background:var(--blue);border:2px solid #2d5bd0;border-radius:12px;padding:4px 8px;text-align:center}
+.fmTot small{display:block;font-size:12px;color:var(--mut);font-weight:700}
+.fmTot b{font-family:Anton,Impact,sans-serif;font-size:28px;font-weight:400;color:var(--gold)}
+.fmTot .win{border-color:var(--gold);box-shadow:0 0 18px rgba(255,200,61,.45)}
+.fmClock{display:flex;align-items:center;gap:12px;background:var(--deep);border:3px solid var(--gold);border-radius:16px;padding:8px 12px}
+.fmClock b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:58px;line-height:1;min-width:1.5em;text-align:center;color:var(--gold)}
+.fmClock b.low{color:#ff6b62}
+.fmClock div{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fmNote{color:var(--mut);font-size:15px;margin:10px 0 0}
+.fmDup{width:100%;margin-top:10px;font-size:20px;min-height:68px}
+.fmQs{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:f}
+.fmQs li{counter-increment:f;display:grid;grid-template-columns:1.4em 1fr auto;gap:8px;align-items:start;background:#0d2a72;border:2px solid #2d5bd0;border-radius:12px;padding:10px 12px;font-weight:800;font-size:18px;line-height:1.3}
+.fmQs li::before{content:counter(f);font-family:Anton,Impact,sans-serif;font-weight:400;color:var(--gold);font-size:22px;line-height:1.1}
+.fmQs small{display:block;font-weight:700;font-size:14px;color:var(--mut);margin-top:2px}
+.fmQs button{min-height:36px;padding:4px 10px;font-size:14px}
+.fmIn{background:#0d2a72;border:2px solid #2d5bd0;border-radius:12px;padding:10px 12px;margin-top:8px}
+.fmIn label{margin:0 0 6px;font-size:16px;line-height:1.3}
+.fmIn select{margin-top:6px;font-weight:700}
+.fmIn .pv{color:var(--mut);font-size:14px;font-weight:700;margin:0 0 6px}
+.fmWarn{color:#ff8f8a;font-weight:700;font-size:14px;margin:6px 0 0}
+.fmRev{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.fmRev li{display:grid;grid-template-columns:1.4em 1fr auto;gap:10px;align-items:center;background:#0d2a72;border:2px solid #2d5bd0;border-radius:12px;padding:8px 12px;font-size:17px;font-weight:800}
+.fmRev li small{display:block;color:var(--mut);font-size:13px;font-weight:700}
+.fmRev li>span:first-child,.fmRev li>span:last-child{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px}
+.fmRev li.on{background:var(--gold);color:#1a1200;border-color:var(--gold)}.fmRev li.on small{color:#4a3500}
+.fmRev li.next{border-color:var(--gold)}
+.fmBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.fmBtns .wide{grid-column:1/-1}
+.fmRes{text-align:center;margin:18px 0 4px;font-weight:800;font-size:18px}
+.fmRes b{font-family:Anton,Impact,sans-serif;font-size:72px;font-weight:400;color:var(--gold);display:block;line-height:1}
 </style>
+<style>
+#fmBoard{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:1.6vh;padding:2vh 3vw;max-width:1600px;margin:0 auto}
+.fmTv{display:flex;align-items:center;justify-content:space-between;gap:3vw}
+.fmTv h1{font-size:clamp(30px,8vh,96px);color:var(--gold);margin:0;letter-spacing:.04em;text-shadow:0 4px 0 #8a5a00,0 0 30px rgba(255,200,61,.35)}
+#fmFam{margin:0;color:var(--mut);font-weight:800;font-size:clamp(14px,2.6vh,28px)}
+#fmTvClk{font-family:Anton,Impact,sans-serif;font-size:clamp(40px,11vh,130px);line-height:1;min-width:2em;text-align:center;background:var(--deep);border:4px solid var(--gold);border-radius:18px;padding:.04em .3em;color:var(--gold)}
+#fmTvClk.low{color:#ff5148;border-color:#ff5148}
+.fmCols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;background:var(--deep);border:4px solid var(--gold);border-radius:18px;padding:1.6vh 1.3vw;box-shadow:0 0 40px rgba(255,200,61,.18) inset}
+.fmCol{display:grid;grid-template-rows:auto repeat(5,1fr);gap:1.1vh;min-height:0}
+.fmCol h3{margin:0;display:flex;justify-content:space-between;align-items:baseline;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(16px,3.4vh,38px);color:var(--mut);letter-spacing:.05em}
+.fmCol h3 b{color:var(--gold);font-weight:400}
+.fmRow{display:grid;grid-template-columns:1fr 3.6em;gap:.6vw;min-height:0;font-size:clamp(14px,4.2vh,46px);perspective:700px}
+.fmRow>span{display:flex;align-items:center;border-radius:10px;background:linear-gradient(#123c9c,#0a2a78);border:2px solid #2d5bd0;overflow:hidden;min-height:0}
+.fmRow .t{padding:0 .5em;font-weight:800;text-transform:uppercase}
+.fmRow .t em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmRow .p{justify-content:center;font-family:Anton,Impact,sans-serif;color:var(--gold)}
+.fmRow .p em{font-style:normal}
+.fmRow.zero .p{color:#ff8f8a}
+.fmRow.cov>span{background:repeating-linear-gradient(45deg,#c99212 0 14px,#f2b52c 14px 28px);border-color:var(--gold)}
+.fmRow.cov em{visibility:hidden}
+.fmRow.fresh .t{animation:fmFlip .45s ease-out both}
+.fmRow.fresh .p em{animation:fmPop .45s 1.1s both}
+@keyframes fmFlip{from{transform:rotateX(90deg)}to{transform:none}}
+@keyframes fmPop{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.3)}100%{opacity:1;transform:none}}
+.fmBot{display:flex;justify-content:center}
+.fmTotal{display:flex;align-items:baseline;gap:1.4vw;background:var(--deep);border:4px solid var(--gold);border-radius:18px;padding:.2vh 2.4vw;transition:box-shadow .4s}
+.fmTotal span{font-family:Anton,Impact,sans-serif;font-size:clamp(18px,4vh,46px);color:var(--mut)}
+.fmTotal b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(32px,8.5vh,100px);color:var(--gold);line-height:1.1}
+.fmTotal small{font-weight:800;color:var(--mut);font-size:clamp(12px,2.4vh,26px)}
+.fmTotal.won{box-shadow:0 0 50px rgba(255,200,61,.75)}.fmTotal.won small{color:var(--gold)}
+#fmBanner{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9}
+#fmBanner div{opacity:0;font-family:Anton,Impact,sans-serif;font-size:clamp(56px,17vh,220px);color:var(--gold);background:rgba(3,10,35,.9);padding:.08em .5em .12em;border-radius:26px;border:6px solid var(--gold);text-align:center;line-height:1.05;text-shadow:0 6px 0 #8a5a00}
+#fmBanner small{display:block;font-size:.32em;color:#fff;text-shadow:none}
+#fmBanner.show div{animation:fmBan 3.6s both}
+#fmBanner.dup div{color:#fff;background:var(--red);border-color:#ffb3ad;text-shadow:0 5px 0 #7a0500;animation-duration:1.5s}
+@keyframes fmBan{0%{opacity:0;transform:scale(.6)}10%{opacity:1;transform:scale(1.06)}16%{transform:none}84%{opacity:1}100%{opacity:0}}
+@media (max-width:700px) and (orientation:portrait){.fmCols{grid-template-columns:1fr}}
+</style>
+<main id="fmBoard" hidden>
+  <div class="fmTv"><div><h1>Fast Money</h1><p id="fmFam"></p></div><b id="fmTvClk">20</b></div>
+  <div class="fmCols"><div class="fmCol" id="fmC0"></div><div class="fmCol" id="fmC1"></div></div>
+  <div class="fmBot"><div class="fmTotal" id="fmTvTotal"><span>Total</span><b id="fmTvTot">0</b><small id="fmTvGoal">Goal 200</small></div></div>
+</main>
+<div id="fmBanner" aria-live="polite"><div></div></div>
 <main id="host" hidden>
-  <div class="hbar"><span id="sync">Connecting…</span><button class="ghost" data-a="more" style="min-height:40px">More</button></div>
+  <div class="hbar"><span id="sync">Connecting…</span><button class="ghost" data-a="more" id="hMore" style="min-height:40px">More</button></div>
   <div id="pair" hidden><input id="codeIn" maxlength="4" placeholder="TV code" autocomplete="off" aria-label="Code shown on the TV"><button class="gold" id="codeGo">Connect</button></div>
+  <div id="hGame">
   <div class="hs"><div id="h0"><b></b><span class="big">0</span></div><div id="h1"><b></b><span class="big">0</span></div></div>
   <p id="hRound"></p>
   <h2 id="hQ"></h2>
@@ -287,6 +367,8 @@ Paddington 12"></textarea>
   <div id="hAns"></div>
   <div class="hp"><span>Pot <span class="big" id="hPot">0</span></span><span id="hX"></span></div>
   <div id="hc"></div>
+  </div>
+  <div id="hFm" hidden></div>
   <div class="volRow" style="margin-top:18px"><label for="volHost">TV volume</label><input type="range" class="volR" id="volHost" min="0" max="100" step="5" aria-label="TV volume"><output class="volO"></output></div>
 </main>
 
@@ -309,7 +391,7 @@ let src=prefs.s==='paste'?'paste':'bank';
 let boardTried=false,G=null,hist=[],view='',lastFx=0,slotKey='',moreOpen=false;
 const savePrefs=()=>store.set('feud.prefs',{role:prefs.role,a:tA.value,b:tB.value,r:nR.value,p:paste.value,s:src,c:$('#crowd').value,k:$('#kw').value});
 
-function loadSaved(){const g=store.get('feud.game');if(g&&Array.isArray(g.qs)&&g.qs.length){if(!g.ph)g.ph=g.aw?'done':'face';return g}return null}
+function loadSaved(){const g=store.get('feud.game');if(g&&Array.isArray(g.qs)&&(g.qs.length||g.fm)){if(!g.ph)g.ph=g.aw?'done':'face';return g}return null}
 G=location.hash==='#board'?null:loadSaved();lastFx=G?G.fx.n:0;
 
 const mult=i=>i<2?1:i===2?2:3;
@@ -371,7 +453,7 @@ const SND=['ding','buzzer','round','winner'],bufs={};
 async function loadSounds(){
 const a=audio();if(!a)return;
   await Promise.all(SND.map(async k=>{try{const ab=await fetch('sounds/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});bufs[k]=await new Promise((ok,no)=>a.decodeAudioData(ab,ok,no))}catch(e){}}))}
-function play(k,vol){const a=audio(),b=bufs[k];if(!a||!b)return false;const s=a.createBufferSource(),g=a.createGain();g.gain.value=vol==null?1:vol;s.buffer=b;s.connect(g);g.connect(master);s.start();return true}
+function play(k,vol,at,dur){const a=audio(),b=bufs[k];if(!a||!b)return false;const s=a.createBufferSource(),g=a.createGain();g.gain.value=vol==null?1:vol;s.buffer=b;s.connect(g);g.connect(master);const t=a.currentTime+(at||0);if(dur){g.gain.setValueAtTime(g.gain.value,t+dur-.03);g.gain.linearRampToValueAtTime(0,t+dur);s.start(t,0,dur)}else s.start(t);return true}
 let soundsLoading=null;function ensureSounds(){if(!soundsLoading&&audio())soundsLoading=loadSounds();return soundsLoading}
 const sfx={
   ding(){play('ding')||synth.ding()},
@@ -380,7 +462,9 @@ const sfx={
   x(){play('buzzer')||synth.x()},
   steal(){},
   win(){play('round')||synth.win()},
-  end(){play('winner')||synth.end()}
+  end(){play('winner')||synth.end()},
+  zero(){play('buzzer',1,0,.7)||buzz(0,.7)},
+  dup(){(play('buzzer',1,0,.3)&&play('buzzer',1,.38,.3))||(buzz(0,.3),buzz(.38,.3))}
 };
 window.__feud={bufs};
 
@@ -444,15 +528,147 @@ const A={
   relink:()=>{moreOpen=false;link.relink();render()},close:()=>{moreOpen=false;render()},
   menu:()=>{moreOpen=false;location.hash=''},
   again:()=>{moreOpen=false;if(view==='board')return;prefs.role='host';location.hash='';setTimeout(()=>{$('#hostSetup').hidden=false;const t=$('#tA').closest('.card');t&&t.scrollIntoView({block:'start'});t&&$('#tA').focus({preventScroll:true})},50)},
-  exit:()=>{moreOpen=false;if(view==='board'){G=null;slotKey='';store.set('feud.board',null)}location.hash=''}
+  exit:()=>{moreOpen=false;if(view==='board'){G=null;slotKey='';store.set('feud.board',null)}location.hash=''},
+  fm:()=>{if(!G)return;const[a,b]=G.teams,f=newFm(a.s===b.s?'':(a.s>b.s?a.n:b.n));if(!f){alert('Not enough survey questions for Fast Money right now.');return}act(()=>{G.fm=f})},
+  fmGo:()=>fmSet(t=>{const r=fmLeft(t);if(t.run){t.left=r;t.run=false}else if(r>0){t.run=true;t.at=Date.now();t.used=true}t.seq++}),
+  fmReset:()=>fmSet(t=>{t.left=t.len;t.run=false;t.seq++}),
+  fmSwap:b=>act(()=>{const f=G.fm,i=+b.dataset.i,n=pickFm(1,f.qs.map(q=>q.q))[0];if(n&&f.step==='a0'&&!f.tm.used)f.qs[i]=n}),
+  fmType:()=>act(()=>{const f=G.fm,t=f.tm;t.left=fmLeft(t);t.run=false;t.seq++;f.step='t'+f.step[1]}),
+  fmShow:()=>act(()=>{G.fm.step='r'+G.fm.step[1]}),
+  fmRev:()=>act(()=>{const f=G.fm,pl=+f.step[1],i=f.rev[pl].indexOf(0);if(i<0)return;f.rev[pl][i]=1;
+    const tot=fmShownTot(f),win=!f.won&&tot>=200;if(win)f.won=true;const last=f.rev[pl].indexOf(0)<0,lose=pl===1&&last&&!f.won;
+    G.fx={n:G.fx.n+1,k:'fmrev',pl,i,pts:fmPts(f,pl,i),win,lose,tot};if(pl===1&&last)f.step='end'}),
+  fmNext:()=>act(()=>{const f=G.fm;f.step='a1';f.tm={len:25000,left:25000,run:false,at:0,seq:f.tm.seq+1,used:false}}),
+  fmDup:()=>{if(!G||!G.fm)return;G.fx={n:G.fx.n+1,k:'dup'};save();render()},
+  fmAgain:()=>{const f=newFm(G.fm.fam);if(!f){alert('Not enough survey questions left for another Fast Money.');return}act(()=>{G.fm=f})},
+  fmExit:()=>{if(!G||!G.fm)return;if(!confirmExit())return;if(G.fmOnly){G=null;hist=[];store.set('feud.game',null);link.send({idle:1});location.hash='';return}act(()=>{G.fm=null})}
 };
 function sdWin(t){act(()=>{const q=cur();G.rev[0]=true;const p=q.a[0][1]*mult(G.ri);G.teams[t].s+=p;G.aw={t,p};G.ph='done';G.over=true;fx('end')})}
 function newRound(){G.rev=[];G.late=[];G.x=0;G.aw=null;G.ctl=null;G.ph='face'}
 function adj(t,d){act(()=>{G.teams[t].s=Math.max(0,G.teams[t].s+d)})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){A[b.dataset.a]();return}const j=e.target.closest('[data-adj]');if(j){const[t,d]=j.dataset.adj.split(',');adj(+t,+d)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){A[b.dataset.a](b);return}const j=e.target.closest('[data-adj]');if(j){const[t,d]=j.dataset.adj.split(',');adj(+t,+d)}});
 $('#more').addEventListener('click',e=>{if(e.target.id==='more'){moreOpen=false;render()}});
 els.grid.addEventListener('click',e=>{if(view!=='play')return;const s=e.target.closest('.slot');if(s&&!s.classList.contains('none'))A.rev(+s.dataset.i)});
 document.addEventListener('keydown',e=>{if(view!=='play'||e.target.closest('input,textarea,select'))return;const k=e.key.toLowerCase();if(k>='1'&&k<='8')A.rev(+k-1);else if(k==='x')G.ph==='steal'?A.missed():A.strike();else if(k==='n'&&G.ph==='done')A.next();else if(k==='z')A.undo()});
+
+/* ---------- Fast Money ---------- */
+const FMSTOP=new Set(['a','an','the','my','your','his','her','their','of','to','and','in','on','for','at','some','with','or','is','it','go']);
+function fmStem(w){if(w.length>4&&w.endsWith('ies'))return w.slice(0,-3)+'y';if(w.length>4&&/(sses|shes|ches|xes|zes)$/.test(w))return w.slice(0,-2);if(w.length>3&&w.endsWith('s')&&!w.endsWith('ss'))return w.slice(0,-1);return w}
+function fmToks(s){return String(s).toLowerCase().replace(/&/g,' and ').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(w=>w&&!FMSTOP.has(w)).map(fmStem)}
+function fmAlts(s){const out=[];String(s).split('/').map(x=>x.trim()).filter(Boolean).forEach(x=>{if(x.includes('(')){out.push(x.replace(/\([^)]*\)/g,' '));out.push(x.replace(/[()]/g,''))}else out.push(x)});return out.length?out:[String(s)]}
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+function fmWordEq(t,a){if(t===a)return true;const L=Math.min(t.length,a.length);if(L>=5&&lev(t,a)<=(L>=8?2:1))return true;return a.length>=5&&t.startsWith(a)}
+function fmSim(T,A){
+  if(!T.length||!A.length)return 0;
+  const jt=T.join(''),ja=A.join('');if(jt===ja)return 100;
+  const L=Math.min(jt.length,ja.length);if(L>=5&&lev(jt,ja)<=(L>=8?2:1))return 90;
+  const hitT=T.filter(t=>A.some(a=>fmWordEq(t,a))).length,hitA=A.filter(a=>T.some(t=>fmWordEq(t,a))).length;
+  if(hitA===A.length)return hitT===T.length?85:70;
+  if(hitT===T.length)return 60;
+  const j=(hitT+hitA)/(T.length+A.length);return j>=.5?40+j*20:0}
+function fmMatch(text,q){const T=fmToks(text);if(!T.length)return -1;let best=-1,bs=0;
+  q.a.forEach((a,i)=>{const s=Math.max(...fmAlts(a[0]).map(x=>fmSim(T,fmToks(x))));if(s>bs||(s===bs&&s>0&&best>=0&&a[1]>q.a[best][1])){best=i;bs=s}});return bs>=50?best:-1}
+const fmOn=()=>!!(G&&G.fm);
+const blank5=()=>Array.from({length:5},()=>({t:'',m:-1}));
+function pickFm(n,exclude){
+  const used=store.get('feud.used')||[],ex=new Set(exclude||[]);
+  if(G&&G.qs)G.qs.forEach(q=>ex.add(q.q));
+  const all=$('#crowd').value==='1';
+  let p=BANK.filter(q=>q.a.length>=5&&(all||!q.adult)&&!ex.has(q.q)&&!/[()]|numeric|number|how many|how old|what age|what year/i.test(q.q));
+  if(p.length<n)p=parsePaste(paste.value).filter(q=>!ex.has(q.q));
+  let fresh=p.filter(q=>!used.includes(q.q));if(fresh.length<n)fresh=p;
+  const out=shuffle(fresh).slice(0,n).map(q=>({q:q.q,a:q.a.slice(0,8).sort((x,y)=>y[1]-x[1])}));
+  store.set('feud.used',used.concat(out.map(q=>q.q)).slice(-600));return out}
+function newFm(fam){const qs=pickFm(5);if(qs.length<5)return null;return{fam,qs,step:'a0',ans:[blank5(),blank5()],rev:[[0,0,0,0,0],[0,0,0,0,0]],won:false,tm:{len:20000,left:20000,run:false,at:0,seq:1,used:false}}}
+const fmLeft=t=>t.run?Math.max(0,t.left-(Date.now()-t.at)):t.left;
+const fmPts=(f,pl,i)=>{const a=f.ans[pl][i];return a.m>=0&&f.qs[i].a[a.m]?f.qs[i].a[a.m][1]:0};
+const fmText=(f,pl,i)=>{const a=f.ans[pl][i];return a.t.trim()||(a.m>=0&&f.qs[i].a[a.m]?f.qs[i].a[a.m][0]:'')};
+const fmTot=(f,pl)=>[0,1,2,3,4].reduce((s,i)=>s+fmPts(f,pl,i),0);
+const fmShownTot=f=>[0,1].reduce((s,pl)=>s+[0,1,2,3,4].reduce((x,i)=>x+(f.rev[pl][i]?fmPts(f,pl,i):0),0),0);
+function fmSet(fn){if(!fmOn())return;fn(G.fm.tm);save();render()}
+function confirmExit(){return G.fm.step==='end'||confirm('End Fast Money now?')}
+/* what the TV is allowed to see: only revealed answers */
+function fmTv(f){
+  if(f.tv)return f;
+  const rows=[0,1].map(pl=>[0,1,2,3,4].map(i=>f.rev[pl][i]?{t:fmText(f,pl,i),p:fmPts(f,pl,i)}:null));
+  return{tv:1,fam:f.fam,step:f.step,rows,tot:rows.map(r=>r.reduce((s,x)=>s+(x?x.p:0),0)),won:f.won,tm:{len:f.tm.len,left:fmLeft(f.tm),run:f.tm.run,seq:f.tm.seq}};
+}
+function forTv(g){
+  const o=Object.assign({},g);
+  o.qs=(g.qs||[]).map((q,qi)=>({q:q.q,a:q.a.map((a,i)=>qi===g.ri&&g.rev[i]?a:['',0])}));
+  o.spare=[];if(g.fm)o.fm=fmTv(g.fm);return o;
+}
+
+/* phone screen */
+let fmKey='';
+function renderFmHost(){
+  const f=G.fm,st=f.step,pl=st==='end'?1:+st[1],el=$('#hFm');
+  const t0=fmTot(f,0),t1=fmTot(f,1),stage=st[0];
+  const head=`<div class="fmHead"><h2>Fast Money</h2><span>${f.fam?esc(f.fam)+' · ':''}200 to win</span></div>
+    <div class="fmTot"><div><small>Player 1</small><b>${stage==='a'&&pl===0?'–':t0}</b></div><div><small>Player 2</small><b>${pl===0||stage==='a'?'–':t1}</b></div><div class="${f.won?'win':''}"><small>${f.won?'Winner!':'On the TV'}</small><b>${fmShownTot(f)}</b></div></div>`;
+  const foot=`<div class="fmBtns"><button class="ghost" data-a="undo">Undo</button><button class="ghost" data-a="fmExit">End Fast Money</button></div>`;
+  if(stage==='t'){
+    const key=st+'|'+f.qs.map(q=>q.q).join('|');
+    if(key!==fmKey){fmKey=key;
+      el.innerHTML=head+`<p class="fmNote">Type what Player ${pl+1} said for each question. The game finds the matching survey answer; if it picked wrong, change it in the list. Leave a passed question blank.</p>`+
+      f.qs.map((q,i)=>`<div class="fmIn"><label for="fmT${i}">${i+1}. ${esc(q.q)}</label>${pl?`<p class="pv">Player 1 said: ${esc(fmText(f,0,i)||'nothing')} · ${fmPts(f,0,i)}</p>`:''}<input id="fmT${i}" data-fi="${i}" value="${esc(f.ans[pl][i].t)}" placeholder="Their answer" autocomplete="off" autocapitalize="words" enterkeyhint="${i<4?'next':'done'}"><select data-fs="${i}" aria-label="Survey answer for question ${i+1}"><option value="-1">Not on the board · 0</option>${q.a.map((a,j)=>`<option value="${j}">${esc(a[0])} · ${a[1]}</option>`).join('')}</select><p class="fmWarn" data-fw="${i}" hidden></p></div>`).join('')+
+      `<div class="fmBtns"><button class="gold wide" data-a="fmShow">Show Player ${pl+1}'s answers on the TV</button></div>`+foot}
+    else el.querySelector('.fmTot').outerHTML=head.slice(head.indexOf('<div class="fmTot">'));
+    f.qs.forEach((q,i)=>{const sel=el.querySelector(`[data-fs="${i}"]`);if(sel&&+sel.value!==f.ans[pl][i].m)sel.value=f.ans[pl][i].m;
+      const w=el.querySelector(`[data-fw="${i}"]`),dup=pl===1&&f.ans[1][i].m>=0&&f.ans[1][i].m===f.ans[0][i].m;
+      if(w){w.hidden=!dup;w.textContent=dup?'Same answer as Player 1. If they gave a different one after the buzzer, type that instead.':''}});
+    return}
+  fmKey='';
+  if(stage==='a'){
+    const t=f.tm,fresh=pl===0&&!t.used;
+    el.innerHTML=head+`<div class="fmClock"><b id="fmClk">${Math.ceil(fmLeft(t)/1000)}</b><div><button class="gold" data-a="fmGo" id="fmGoBtn">Start</button><button class="ghost" data-a="fmReset">Reset</button></div></div>`+
+      (pl?`<button class="red fmDup" data-a="fmDup">Duplicate! Buzz them</button><p class="fmNote">Player 1's answers are covered on the TV. Read question 1, tap Start, and write Player 2's answers on paper. Repeat of Player 1's answer? Hit the buzzer and they go again.</p>`
+         :`<p class="fmNote">Send Player 2 out of earshot. Read question 1, tap Start, and write Player 1's answers on paper as fast as they say them.${fresh?' Don\'t like a question? Swap it before you start.':''}</p>`)+
+      `<ol class="fmQs">${f.qs.map((q,i)=>`<li><span>${esc(q.q)}${pl?`<small>Player 1: ${esc(fmText(f,0,i)||'nothing')}</small>`:''}</span>${fresh?`<button class="ghost" data-a="fmSwap" data-i="${i}">Swap</button>`:''}</li>`).join('')}</ol>`+
+      `<div class="fmBtns"><button class="gold wide" data-a="fmType">Done · type in Player ${pl+1}'s answers</button></div>`+foot;
+    fmTick();return}
+  const shownAll=f.rev[pl].indexOf(0)<0,nx=f.rev[pl].indexOf(0),tot=fmShownTot(f);
+  let btn;
+  if(st==='end')btn=`<div class="fmRes"><b>${tot}</b>${f.won?'points. They win!':`points. ${200-tot} short of 200.`}</div><div class="fmBtns"><button class="gold wide" data-a="fmAgain">Another Fast Money</button><button class="ghost" data-a="undo">Undo</button><button class="ghost" data-a="fmExit">${G.fmOnly?'Back to menu':'Back to the game'}</button></div>`;
+  else btn=`<div class="fmBtns">${shownAll?`<button class="gold wide" data-a="fmNext">Cover Player 1's answers and bring in Player 2</button>`:`<button class="gold wide" data-a="fmRev">Reveal answer ${nx+1}</button>`}</div>`+foot;
+  el.innerHTML=head+`<p class="fmNote">${st==='end'?'':`Read each answer out loud, then tap to reveal it on the TV. The points pop up a second later.`}</p><ol class="fmRev">${f.qs.map((q,i)=>{const on=f.rev[pl][i];return`<li class="${on?'on':''}${!on&&i===nx?' next':''}"><span>${i+1}</span><span>${esc(fmText(f,pl,i)||'—')}<small>${esc(q.q)}</small></span><span>${fmPts(f,pl,i)}</span></li>`}).join('')}</ol>`+btn;
+}
+document.addEventListener('input',e=>{const i=e.target.dataset&&e.target.dataset.fi;if(i==null||!fmOn())return;const f=G.fm,pl=+f.step[1];if(f.step[0]!=='t')return;
+  const a=f.ans[pl][+i];a.t=e.target.value.slice(0,40);a.m=fmMatch(a.t,f.qs[+i]);fmSaveSoon();renderFmHost()});
+document.addEventListener('change',e=>{const i=e.target.dataset&&e.target.dataset.fs;if(i==null||!fmOn())return;const f=G.fm,pl=+f.step[1];if(f.step[0]!=='t')return;f.ans[pl][+i].m=+e.target.value;save();renderFmHost()});
+document.addEventListener('keydown',e=>{const i=e.target.dataset&&e.target.dataset.fi;if(i==null||e.key!=='Enter')return;e.preventDefault();const n=$('#fmT'+(+i+1));n?n.focus():e.target.blur()});
+let fmSaveT;function fmSaveSoon(){clearTimeout(fmSaveT);fmSaveT=setTimeout(save,400)}
+
+/* TV screen */
+let tvClk={left:20000,run:false,recv:0,seq:0},tvBuzzed=0,tvPrev=null,banT;
+function tvLeft(){if(!fmOn())return 0;const F=G.fm;if(!F.tv)return fmLeft(F.tm);return tvClk.run?Math.max(0,tvClk.left-(performance.now()-tvClk.recv)):tvClk.left}
+function anchorTv(d){if(d&&d.fm&&d.fm.tm){const t=d.fm.tm;tvClk={left:t.left,run:t.run,recv:performance.now(),seq:t.seq,was:tvClk.was}}}
+function banner(kind,big,small){const b=$('#fmBanner');b.className='';void b.offsetWidth;b.firstElementChild.innerHTML=esc(big)+(small?`<small>${esc(small)}</small>`:'');b.className='show '+kind;clearTimeout(banT);banT=setTimeout(()=>b.className='',kind==='dup'?1600:3700)}
+function renderFmBoard(){
+  const F=fmTv(G.fm),st=F.step,stage=st[0],cover=st==='a1'||st==='t1';
+  $('#fmFam').textContent=F.fam?F.fam+' · 200 points to win':'200 points to win';
+  $('#fmTvClk').hidden=!(stage==='a'||stage==='t');
+  const prev=tvPrev;tvPrev=F.rows.map(r=>r.map(x=>!!x));
+  [0,1].forEach(pl=>{const col=$('#fmC'+pl);
+    if(!col.children.length)col.innerHTML=`<h3>Player ${pl+1}<b></b></h3>`+'<div class="fmRow"><span class="t"><em></em></span><span class="p"><em></em></span></div>'.repeat(5);
+    col.querySelector('h3 b').textContent=F.rows[pl].some(Boolean)?F.tot[pl]:'';
+    col.querySelectorAll('.fmRow').forEach((row,i)=>{const x=F.rows[pl][i],cov=pl===0&&cover;
+      row.classList.toggle('cov',cov);row.classList.toggle('zero',!!x&&x.p===0);
+      if(!x)row.classList.remove('fresh');else if(prev&&!prev[pl][i])row.classList.add('fresh');
+      row.querySelector('.t em').textContent=x&&!cov?(x.t||'—'):'';row.querySelector('.p em').textContent=x&&!cov?x.p:''})});
+  const tot=F.tot[0]+F.tot[1];$('#fmTvTot').textContent=tot;
+  $('#fmTvTotal').classList.toggle('won',F.won);$('#fmTvGoal').textContent=F.won?'Winner!':st==='end'?`${200-tot} short`:'Goal 200';
+  fmTick();
+}
+function fmTick(){
+  if(!fmOn())return;
+  if(view==='host'){const c=$('#fmClk'),b=$('#fmGoBtn');if(!c)return;const t=G.fm.tm,r=fmLeft(t);c.textContent=Math.ceil(r/1000);c.classList.toggle('low',r<=5000&&r<t.len);
+    if(b){b.textContent=r<=0?"Time's up":t.run?'Pause':t.left<t.len?'Resume':'Start';b.disabled=r<=0}return}
+  if(view==='board'||view==='play'){const r=tvLeft(),F=G.fm,run=F.tv?tvClk.run:F.tm.run,seq=F.tv?tvClk.seq:F.tm.seq,c=$('#fmTvClk');
+    c.textContent=Math.ceil(r/1000);c.classList.toggle('low',r<=5000&&run);
+    if(run&&r<=0&&tvBuzzed!==seq&&tvClk.was>0){tvBuzzed=seq;sfx.x()}tvClk.was=r}
+}
+setInterval(fmTick,100);
 
 /* What the host can do right now (shared by on-screen dock and phone remote) */
 function controls(){
@@ -482,6 +698,8 @@ function showX(n){const xs=$('#xs');xs.firstElementChild.innerHTML=('<b>'+XSVG+'
 function playFx(){
   if(!G||G.fx.n===lastFx)return;lastFx=G.fx.n;const k=G.fx.k;
   if(k==='x'){showX(G.fx.x);sfx.x();if(G.fx.then==='steal')setTimeout(sfx.steal,1000)}
+  else if(k==='fmrev'){const x=G.fx;setTimeout(()=>x.pts>0?sfx.ding():sfx.zero(),1100);if(x.win)setTimeout(()=>{sfx.end();banner('win','You win!',x.tot+' points')},2000);if(x.lose)setTimeout(()=>banner('lose',x.tot+' points',(200-x.tot)+' short of 200'),2000)}
+  else if(k==='dup'){sfx.dup();banner('dup','Try again')}
   else if(sfx[k])sfx[k]();
 }
 function teamCls(i){return G.ph==='steal'?(i===other(G.ctl)?'steal':''):((G.ph==='play'||G.ph==='done')&&G.ctl===i?'on':'')}
@@ -497,10 +715,12 @@ function renderBoard(){
   const n=q.a.length<=4?4:q.a.length<=6?6:8,key=G.ri+':'+q.q+':'+n;
   if(key!==slotKey){slotKey=key;els.grid.style.gridTemplateRows=`repeat(${n/2},minmax(38px,1fr))`;
     els.grid.innerHTML=Array.from({length:n},(_,i)=>{const a=q.a[i];return a?`<div class="slot" data-i="${i}" role="button" aria-label="Answer ${i+1}"><div class="face front"><span>${i+1}</span></div><div class="face back"><em>${esc(a[0])}</em><i>${+a[1]}</i></div></div>`:'<div class="slot none"><div class="face front"><span></span></div></div>'}).join('')}
-  els.grid.querySelectorAll('.slot[data-i]').forEach(s=>{const i=+s.dataset.i;s.classList.toggle('up',!!G.rev[i]);s.classList.toggle('late',!!(G.late&&G.late[i]))});
+  els.grid.querySelectorAll('.slot[data-i]').forEach(s=>{const i=+s.dataset.i,a=q.a[i];if(a&&G.rev[i]){s.querySelector('.back em').textContent=a[0];s.querySelector('.back i').textContent=+a[1]}s.classList.toggle('up',!!G.rev[i]);s.classList.toggle('late',!!(G.late&&G.late[i]))});
   if(view==='play'){const c=controls();els.dock.innerHTML=c.btns.map(([a,l,k])=>`<button class="${k}" data-a="${a}">${esc(l)}</button>`).join('')+`<p id="tip">${esc(c.tip)}</p>`}
 }
 function renderHost(){
+  const fm=fmOn();$('#hGame').hidden=fm;$('#hFm').hidden=!fm;$('#hMore').hidden=fm;
+  if(fm){renderFmHost();return}
   const q=cur();if(!q)return;
   G.teams.forEach((t,i)=>{const el=$('#h'+i);el.querySelector('b').textContent=t.n;el.querySelector('.big').textContent=t.s;el.className=teamCls(i)});
   const m=mult(G.ri);
@@ -512,7 +732,7 @@ function renderHost(){
   $('#hPot').textContent=G.aw?G.aw.p+' to '+G.teams[G.aw.t].n:potNow();
   $('#hX').textContent='X'.repeat(G.x);
   const b=c.btns.filter(x=>x[0]!=='more');
-  $('#hc').innerHTML=G.over?'<button class="gold wide" data-a="again">Play again</button>':b.map(([a,l,k],i)=>`<button class="${k}${b.length%2&&i===b.length-1?' wide':''}" data-a="${a}">${esc(l)}</button>`).join('');
+  $('#hc').innerHTML=G.over?'<button class="gold wide" data-a="fm">Play Fast Money</button><button class="wide" data-a="again">Play again</button>':b.map(([a,l,k],i)=>`<button class="${k}${b.length%2&&i===b.length-1?' wide':''}" data-a="${a}">${esc(l)}</button>`).join('');
 }
 $('#hAns').addEventListener('click',e=>{const b=e.target.closest('button');if(b)A.rev(+b.dataset.i)});
 function renderMore(){
@@ -522,7 +742,7 @@ function renderMore(){
   $('#maw0').disabled=$('#maw1').disabled=!!G.aw;
 }
 function renderOver(){
-  const show=!!(G&&G.over&&(view==='board'||view==='play'));$('#over').hidden=!show;if(!show)return;
+  const show=!!(G&&G.over&&!G.fm&&!G.fmOnly&&(view==='board'||view==='play'));$('#over').hidden=!show;if(!show)return;
   const[a,b]=G.teams;
   $('#ovTitle').textContent=a.s===b.s?"It's a tie!":(a.s>b.s?a.n:b.n)+' win!';
   $('#ovScore').textContent=`${a.n} ${a.s} · ${b.n} ${b.s}`;
@@ -539,21 +759,22 @@ function renderSetup(){
   $('#pBank').hidden=src!=='bank';$('#pPaste').hidden=src!=='paste';
   const n=pool().length;
   $('#qCount').textContent=n?`${n.toLocaleString()} question${n>1?'s':''} ready${n<want()&&nR.value!=='300'?` — the game will be ${n} round${n>1?'s':''}`:''}.`:src==='bank'?(bankState==='loading'?'Loading survey questions…':bankState==='fail'?"Couldn't load the survey questions. Check your connection and reload.":'No questions match that topic — try a shorter word.'):'No questions yet.';
-    const live=G&&!G.over;$('#resumeCard').hidden=!live;
-  if(live)$('#resumeInfo').textContent=`${G.teams[0].n} ${G.teams[0].s} – ${G.teams[1].n} ${G.teams[1].s}, ${roundLbl().toLowerCase()}.`;
+    const live=G&&(!G.over||G.fm);$('#resumeCard').hidden=!live;$('#resPlay').hidden=!!(G&&G.fm);
+  if(live)$('#resumeInfo').textContent=G.fm?'Fast Money is in progress.':`${G.teams[0].n} ${G.teams[0].s} – ${G.teams[1].n} ${G.teams[1].s}, ${roundLbl().toLowerCase()}.`;
 }
 function render(){
   const h=location.hash.slice(1);view=['board','host','play'].includes(h)?h:'';
   if(view!=='board'&&!G)G=loadSaved();
-  if(view==='board'&&!G&&!boardTried){boardTried=true;const b=store.get('feud.board');if(b&&Array.isArray(b.qs)&&!b.over){G=b;lastFx=b.fx?b.fx.n:0}}
+  if(view==='board'&&!G&&!boardTried){boardTried=true;const b=store.get('feud.board');if(b&&Array.isArray(b.qs)&&(!b.over||b.fm)){G=b;lastFx=b.fx?b.fx.n:0;if(b.fm&&b.fm.tm)tvClk={left:b.fm.tm.left,run:false,recv:performance.now(),seq:b.fm.tm.seq}}}
   if((view==='host'||view==='play')&&!G){location.hash='';return}
-  els.setup.hidden=!!view;els.game.hidden=!(view==='board'||view==='play');els.host.hidden=view!=='host';
+  const fmTvOn=fmOn()&&(view==='board'||view==='play');
+  els.setup.hidden=!!view;els.game.hidden=!(view==='board'||view==='play')||fmTvOn;els.host.hidden=view!=='host';$('#fmBoard').hidden=!fmTvOn;if(!fmTvOn)tvPrev=null;
   els.dock.hidden=view!=='play';els.game.classList.toggle('play',view==='play');
   $('#tvBar').hidden=view!=='board';
   $('#wait').hidden=!(view==='board'&&!G);
   $('#sndTip').hidden=!(view==='board'&&!heard);
   if(!view)renderSetup();
-  if(G&&(view==='board'||view==='play'))renderBoard();
+  if(fmTvOn)renderFmBoard();else if(G&&(view==='board'||view==='play'))renderBoard();
   if(G&&view==='host')renderHost();
   renderOver();renderMore();
   if(view==='board'||view==='play')playFx();else if(G)lastFx=G.fx.n;
@@ -573,14 +794,17 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
 if(prefs.role==='host')$('#hostSetup').hidden=false;
 $('#roleHost').onclick=()=>{$('#hostSetup').hidden=false;prefs.role='host';store.set('feud.prefs',Object.assign(store.get('feud.prefs')||{},{role:'host'}));$('#hostSetup').scrollIntoView({behavior:'smooth'})};
 $('#resPlay').onclick=()=>{location.hash='play';wake()};
+$('#fmOnly').onclick=()=>{G=null;const f=newFm('');if(!f){$('#qCount').textContent=bankState==='loading'?'Still loading the survey questions. Try again in a second.':'Fast Money needs at least five questions.';return}
+  G={teams:[{n:tA.value.trim()||'Team 1',s:0},{n:tB.value.trim()||'Team 2',s:0}],qs:[],spare:[],target:0,ri:0,rev:[],late:[],x:0,ph:'done',ctl:null,aw:null,over:true,fx:{n:0},fm:f,fmOnly:true};
+  hist=[];lastFx=0;savePrefs();save();location.hash='host';wake()};
 $('#resHost').onclick=()=>{location.hash='host';wake()};
 $('#fsBtn').onclick=()=>{const d=document.documentElement;try{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);p&&p.catch&&p.catch(()=>{})}catch(e){}};
 function wake(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
 
 
 /* ---------- linking the phone remote to the TV board ---------- */
-function applyRemote(d){if(view!=='board'||!d||!Array.isArray(d.qs)||!Array.isArray(d.teams))return;const first=!G;G=d;store.set('feud.board',d);if(first)lastFx=d.fx&&d.fx.n||0;render()}
-function push(){if(G&&(view==='host'||view==='play'))link.send(G)}
+function applyRemote(d){if(view!=='board'||!d)return;if(d.idle){G=null;slotKey='';store.set('feud.board',null);render();return}if(!Array.isArray(d.qs)||!Array.isArray(d.teams))return;const first=!G;G=d;anchorTv(d);store.set('feud.board',d);if(first)lastFx=d.fx&&d.fx.n||0;render()}
+function push(){if(G&&(view==='host'||view==='play'))link.send(forTv(G))}
 const link=peerLink();
 
 

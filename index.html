@@ -119,7 +119,7 @@ Paddington 12"></textarea>
   <section class="card">
     <h2>Start a new game</h2>
     <div class="go">
-      <button class="gold" data-go="host">Start and link the TV<small>You'll type the 4-letter code the TV is showing. You see every answer; the TV only sees what you reveal.</small></button>
+      <button class="gold" data-go="host"><span id="startLbl">Start and link the TV</span><small>You'll type the 4-letter code the TV is showing. You see every answer; the TV only sees what you reveal.</small></button>
       <button class="ghost" data-go="play">Play on one screen instead<small>No separate TV device: this screen shows the board and you tap the tiles on it (good for AirPlay mirroring).</small></button>
     </div>
     <ol class="how">
@@ -175,7 +175,7 @@ Paddington 12"></textarea>
 #dock{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 #dock button{flex:1 1 auto;min-height:44px;padding:6px 10px;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tip{flex-basis:100%;text-align:center;color:var(--mut);font-size:13px;margin:0}
-#tvBar{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:5;opacity:.55}
+#tvBar{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:12;opacity:.7}
 #tvBar:hover{opacity:1}
 #tvBar button{min-height:36px;padding:4px 12px;font-size:14px}
 #xs{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:9;background:rgba(0,0,0,.35)}
@@ -212,11 +212,11 @@ Paddington 12"></textarea>
   <div id="grid"></div>
   <div id="dock"></div>
 </main>
-<div id="tvBar" hidden><span id="tvSmall" style="align-self:center;font-weight:800;font-size:14px;color:var(--mut)"></span><button class="ghost" id="newCode">New code</button><button class="ghost" id="fsBtn">Full screen</button></div>
+<div id="tvBar" hidden><span id="tvSmall" style="align-self:center;font-weight:800;font-size:14px;color:var(--mut)"></span><button class="ghost" data-a="menu">Menu</button><button class="ghost" id="newCode">New code</button><button class="ghost" id="fsBtn">Full screen</button></div>
 <div id="xs" aria-hidden="true"><div></div></div>
 <div id="sndTip" hidden>Tap anywhere to turn on sound</div>
 <div id="wait" hidden><div><h2>Waiting for the host</h2><div id="tvCode" hidden></div><p id="waitMsg">Getting a code for this TV…</p></div></div>
-<div id="over" hidden><div><h2 id="ovTitle"></h2><p id="ovScore"></p><div class="row" id="ovBtns"><button class="gold" data-a="menu">New game</button><button class="ghost" data-a="undo">Undo</button></div></div></div>
+<div id="over" hidden><div><h2 id="ovTitle"></h2><p id="ovScore"></p><p id="ovTv" class="note" style="font-size:18px" hidden></p><div class="row" style="margin-bottom:10px"><button class="red" data-a="exit" style="min-width:160px">Exit</button></div><div class="row" id="ovBtns"><button class="gold" data-a="again">Play again</button><button class="ghost" data-a="undo">Undo</button></div></div></div>
 <div id="more" hidden><div>
   <h3>Fix the score</h3>
   <div id="adj"></div>
@@ -285,7 +285,7 @@ let boardTried=false,G=null,hist=[],view='',lastFx=0,slotKey='',moreOpen=false;
 const savePrefs=()=>store.set('feud.prefs',{role:prefs.role,a:tA.value,b:tB.value,r:nR.value,p:paste.value,s:src,c:$('#crowd').value,k:$('#kw').value});
 
 function loadSaved(){const g=store.get('feud.game');if(g&&Array.isArray(g.qs)&&g.qs.length){if(!g.ph)g.ph=g.aw?'done':'face';return g}return null}
-G=loadSaved();lastFx=G?G.fx.n:0;
+G=location.hash==='#board'?null:loadSaved();lastFx=G?G.fx.n:0;
 
 const mult=i=>i<2?1:i===2?2:3;
 const cur=()=>G&&G.qs[G.ri];
@@ -361,7 +361,9 @@ const A={
   undo:()=>{if(view==='board'||!hist.length)return;G=JSON.parse(hist.pop());lastFx=G.fx.n;save();render()},
   more:()=>{moreOpen=true;render()},
   relink:()=>{moreOpen=false;link.relink();render()},close:()=>{moreOpen=false;render()},
-  menu:()=>{moreOpen=false;location.hash=''}
+  menu:()=>{moreOpen=false;location.hash=''},
+  again:()=>{moreOpen=false;if(view==='board')return;prefs.role='host';location.hash='';setTimeout(()=>{$('#hostSetup').hidden=false;const t=$('#tA').closest('.card');t&&t.scrollIntoView({block:'start'});t&&$('#tA').focus({preventScroll:true})},50)},
+  exit:()=>{moreOpen=false;if(view==='board'){G=null;slotKey='';store.set('feud.board',null)}location.hash=''}
 };
 function sdWin(t){act(()=>{const q=cur();G.rev[0]=true;const p=q.a[0][1]*mult(G.ri);G.teams[t].s+=p;G.aw={t,p};G.ph='done';G.over=true;fx('end')})}
 function newRound(){G.rev=[];G.late=[];G.x=0;G.aw=null;G.ctl=null;G.ph='face'}
@@ -429,7 +431,7 @@ function renderHost(){
   $('#hPot').textContent=G.aw?G.aw.p+' to '+G.teams[G.aw.t].n:potNow();
   $('#hX').textContent='X'.repeat(G.x);
   const b=c.btns.filter(x=>x[0]!=='more');
-  $('#hc').innerHTML=G.over?'<button class="gold wide" data-a="menu">Game over — new game</button>':b.map(([a,l,k],i)=>`<button class="${k}${b.length%2&&i===b.length-1?' wide':''}" data-a="${a}">${esc(l)}</button>`).join('');
+  $('#hc').innerHTML=G.over?'<button class="gold wide" data-a="again">Play again</button>':b.map(([a,l,k],i)=>`<button class="${k}${b.length%2&&i===b.length-1?' wide':''}" data-a="${a}">${esc(l)}</button>`).join('');
 }
 $('#hAns').addEventListener('click',e=>{const b=e.target.closest('button');if(b)A.rev(+b.dataset.i)});
 function renderMore(){
@@ -444,8 +446,10 @@ function renderOver(){
   $('#ovTitle').textContent=a.s===b.s?"It's a tie!":(a.s>b.s?a.n:b.n)+' win!';
   $('#ovScore').textContent=`${a.n} ${a.s} · ${b.n} ${b.s}`;
   $('#ovBtns').hidden=view!=='play';
+  $('#ovTv').hidden=view!=='board';$('#ovTv').textContent='Waiting for the host to start a new game'+($('#tvSmall').textContent?' · '+$('#tvSmall').textContent:'');
 }
 function renderSetup(){
+  $('#startLbl').textContent=link.linked&&link.linked()?'Start game on the linked TV':'Start and link the TV';
   $('#src').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===src));
   $('#pBank').hidden=src!=='bank';$('#pPaste').hidden=src!=='paste';
   const n=pool().length;
@@ -456,7 +460,7 @@ function renderSetup(){
 function render(){
   const h=location.hash.slice(1);view=['board','host','play'].includes(h)?h:'';
   if(view!=='board'&&!G)G=loadSaved();
-  if(view==='board'&&!G&&!boardTried){boardTried=true;const b=store.get('feud.board');if(b&&Array.isArray(b.qs)){G=b;lastFx=b.fx?b.fx.n:0}}
+  if(view==='board'&&!G&&!boardTried){boardTried=true;const b=store.get('feud.board');if(b&&Array.isArray(b.qs)&&!b.over){G=b;lastFx=b.fx?b.fx.n:0}}
   if((view==='host'||view==='play')&&!G){location.hash='';return}
   els.setup.hidden=!!view;els.game.hidden=!(view==='board'||view==='play');els.host.hidden=view!=='host';
   els.dock.hidden=view!=='play';els.game.classList.toggle('play',view==='play');
@@ -533,6 +537,7 @@ function peerLink(){
   $('#codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')connect($('#codeIn').value)});
   $('#codeIn').value=store.get('feud.code')||'';
   return{
+    linked:()=>state==='ok',
     relink(){try{conn&&conn.close()}catch(e){}conn=null;state='off';$('#codeIn').value='';store.set('feud.code','')},
     send(g){if(conn&&conn.open)try{conn.send(g)}catch(e){}},
     render(){
@@ -546,7 +551,8 @@ function peerLink(){
   };
 }
 
-addEventListener('hashchange',()=>{render();push()});
+let prevHash=location.hash;
+addEventListener('hashchange',()=>{if(location.hash==='#board'&&prevHash!=='#board'){G=null;slotKey='';boardTried=true}prevHash=location.hash;render();push()});
 render();
 }
 </script>

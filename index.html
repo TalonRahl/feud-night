@@ -51,6 +51,14 @@ textarea{min-height:180px;font-family:ui-monospace,Menlo,monospace;font-size:15p
 .rules li{counter-increment:r;display:grid;grid-template-columns:2em 1fr;gap:8px;color:var(--mut);font-size:15px}
 .rules li::before{content:counter(r);font-family:Anton;color:var(--gold);font-size:22px;line-height:1.1}
 .rules b{color:#fff}
+.volRow{display:flex;align-items:center;gap:12px;margin-top:8px}
+.volRow label{margin:0;flex:none}
+input[type=range].volR{flex:1;width:auto;min-height:44px;padding:0;background:none;border:0;accent-color:var(--gold);cursor:pointer}
+.volRow output{flex:none;min-width:3.6em;text-align:right;font-family:Anton,Impact,sans-serif;font-size:22px;color:var(--gold)}
+.tests{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#sndLink{display:flex;gap:8px;margin-top:10px}
+#sndLink button{flex:none}#sndLink input{flex:1;text-transform:uppercase;letter-spacing:.2em;font-weight:800;text-align:center}
+#sndRes{color:var(--gold);font-weight:700}
 </style>
 <main id="setup">
   <h1>Feud Night</h1>
@@ -114,6 +122,20 @@ Smokey 15
 Paddington 12"></textarea>
     </div>
     <p class="note" id="qCount"></p>
+  </section>
+
+  <section class="card" id="sndCard">
+    <h2>Sound check</h2>
+    <div class="volRow"><label for="volMenu">Volume</label><input type="range" class="volR" id="volMenu" min="0" max="100" step="5" aria-label="Game sound volume"><output class="volO"></output></div>
+    <div class="tests">
+      <button data-t="ding">Right answer</button>
+      <button data-t="x">Wrong (X)</button>
+      <button data-t="win">Round win</button>
+      <button data-t="end">Game winner</button>
+    </div>
+    <p class="note" id="sndWhere"></p>
+    <div id="sndLink"><input id="sndCode" maxlength="4" placeholder="TV code" autocomplete="off" aria-label="Code shown on the TV"><button class="ghost" id="sndGo">Link TV</button></div>
+    <p class="note" id="sndRes"></p>
   </section>
 
   <section class="card">
@@ -224,6 +246,8 @@ Paddington 12"></textarea>
   <div class="mg"><button class="gold" data-a="aw0" id="maw0"></button><button class="gold" data-a="aw1" id="maw1"></button></div>
   <h3>Round</h3>
   <div class="mg"><button data-a="swap">Switch control</button><button data-a="refo">Back to face-off</button><button data-a="skip">Skip this question</button><button data-a="finish">End game now</button><button data-a="relink">Link a different TV</button></div>
+  <h3>Sound</h3>
+  <div class="volRow" style="margin:0 0 14px"><label for="volMore">Volume</label><input type="range" class="volR" id="volMore" min="0" max="100" step="5" aria-label="Game sound volume"><output class="volO"></output></div>
   <div class="mg"><button class="ghost" data-a="menu">Main menu</button><button class="gold" data-a="close">Done</button></div>
 </div></div>
 
@@ -263,6 +287,7 @@ Paddington 12"></textarea>
   <div id="hAns"></div>
   <div class="hp"><span>Pot <span class="big" id="hPot">0</span></span><span id="hX"></span></div>
   <div id="hc"></div>
+  <div class="volRow" style="margin-top:18px"><label for="volHost">TV volume</label><input type="range" class="volR" id="volHost" min="0" max="100" step="5" aria-label="TV volume"><output class="volO"></output></div>
 </main>
 
 <script>
@@ -319,7 +344,9 @@ function newGame(){
 
 /* ---------- sound ---------- */
 let ac=null,master=null,heard=false;
-function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.9;const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination)}catch(e){ac=null}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
+let vol=(()=>{const v=store.get('feud.vol');return typeof v==='number'&&v>=0&&v<=100?v:100})();
+const gainFor=v=>.9*Math.pow(v/100,2);
+function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=gainFor(vol);const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination)}catch(e){ac=null}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
 function env(a,t,peak,dur,att){const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+(att||.004));g.gain.exponentialRampToValueAtTime(.0004,t+dur);g.connect(master);return g}
 function osc(a,type,f,t,dur,dest,gain){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.value=gain;o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05);return o}
 function bell(f,t0,dur,vol){const a=audio();if(!a)return;const t=a.currentTime+t0,out=env(a,t,vol,dur);
@@ -356,6 +383,26 @@ const sfx={
   end(){play('winner')||synth.end()}
 };
 window.__feud={bufs};
+
+/* ---------- volume and sound check ---------- */
+function syncVolUI(){document.querySelectorAll('.volR').forEach(r=>{if(+r.value!==vol)r.value=vol});document.querySelectorAll('.volO').forEach(o=>o.textContent=vol?vol+'%':'Muted')}
+let volSent=0,volTimer=null;
+function sendVol(){clearTimeout(volTimer);const go=()=>{volSent=Date.now();link.send({vol})};if(Date.now()-volSent>120)go();else volTimer=setTimeout(go,120)}
+function setVol(v,fromPhone){vol=Math.max(0,Math.min(100,Math.round(+v)||0));store.set('feud.vol',vol);if(master)master.gain.value=gainFor(vol);syncVolUI();if(!fromPhone)sendVol()}
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('volR'))setVol(e.target.value)});
+document.addEventListener('change',e=>{if(e.target.id==='volMenu')testSound('ding')});
+let testTimer=null;
+async function testSound(k){
+  if(!sfx[k])return;const res=$('#sndRes');
+  if(link.linked()){clearTimeout(testTimer);res.textContent='Playing on the TV…';link.send({test:k});testTimer=setTimeout(()=>{res.textContent="The TV didn't answer. Check that it's still showing the board, or link it again."},4000);return}
+  res.textContent='';audio();try{await ensureSounds()}catch(e){}sfx[k]();
+}
+function onTested(d){clearTimeout(testTimer);$('#sndRes').textContent=d.ok?(vol?'The TV played it.':'The TV played it, but the volume is muted.'):"The TV's sound is still off. Tap anywhere on the TV screen once, then test again."}
+async function tvTest(k,c){audio();try{await ensureSounds()}catch(e){}sfx[k]();setTimeout(()=>{try{c.send({tested:k,ok:!!(ac&&ac.state==='running')})}catch(e){}},250)}
+$('#sndCard').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)testSound(b.dataset.t)});
+$('#sndGo').onclick=()=>{$('#codeIn').value=$('#sndCode').value;$('#sndRes').textContent='';link.connect($('#sndCode').value)};
+$('#sndCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#sndGo').click()});
+syncVolUI();
 document.addEventListener('pointerdown',()=>{audio();ensureSounds();heard=true;$('#sndTip').hidden=true},{passive:true});
 
 /* ---------- game rules ---------- */
@@ -484,6 +531,10 @@ function renderOver(){
 }
 function renderSetup(){
   $('#startLbl').textContent=link.linked&&link.linked()?'Start game on the linked TV':'Start and link the TV';
+  const ls=link.state(),lc=link.code();
+  $('#sndLink').hidden=ls==='ok'||ls==='connecting';
+  if(!$('#sndCode').value)$('#sndCode').value=store.get('feud.code')||'';
+  $('#sndWhere').textContent={ok:`Linked to TV ${lc}: the test buttons and volume play on the TV. Hear nothing? Tap the TV screen once to turn its sound on.`,connecting:'Linking to the TV…',lost:'Lost the TV. Type its code and tap Link TV to try again.',fail:"Couldn't reach that TV. Check the code it's showing and try again."}[ls]||"Sounds play on this phone for now. To check the TV's speakers, type the code the TV is showing and tap Link TV.";
   $('#src').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===src));
   $('#pBank').hidden=src!=='bank';$('#pPaste').hidden=src!=='paste';
   const n=pool().length;
@@ -534,7 +585,7 @@ const link=peerLink();
 
 
 function peerLink(){
-  const PRE='feudnight-tv-';let lib=null,peer=null,conn=null,conns=[],state='off',code='',started=false,tried=false;
+  const PRE='feudnight-tv-',WAITMSG='On your iPhone, open this page, tap Host on this phone, and type this code.';let lib=null,peer=null,conn=null,conns=[],state='off',code='',started=false,tried=false;
   document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(peer&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch(e){}if(view==='host'&&code&&state!=='ok'&&state!=='connecting')connect(code)});
   const load=()=>lib||(lib=new Promise((ok,no)=>{if(window.Peer)return ok();const s=document.createElement('script');s.src='peerjs.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)}));
   const newCode=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
@@ -544,8 +595,11 @@ function peerLink(){
     code=store.get('feud.tv')||newCode();
     let tries=0;
     const open=()=>{peer=new Peer(PRE+code,window.FEUD_PEER||{});
-      peer.on('open',()=>{store.set('feud.tv',code);state='ready';$('#tvCode').hidden=false;$('#tvCode').textContent=code;$('#tvSmall').textContent='TV code '+code;$('#waitMsg').textContent='On your iPhone, open this page, tap Host on this phone, and type this code.';render()});
-      peer.on('connection',c=>{conns.push(c);c.on('data',applyRemote);c.on('open',()=>c.send({need:1}));c.on('close',()=>{conns=conns.filter(x=>x!==c)})});
+      peer.on('open',()=>{store.set('feud.tv',code);state='ready';$('#tvCode').hidden=false;$('#tvCode').textContent=code;$('#tvSmall').textContent='TV code '+code;$('#waitMsg').textContent=WAITMSG;render()});
+      peer.on('connection',c=>{conns.push(c);
+        c.on('data',d=>{if(d&&typeof d.vol==='number')setVol(d.vol,true);if(d&&d.test&&sfx[d.test])tvTest(d.test,c);applyRemote(d)});
+        c.on('open',()=>{c.send({need:1});$('#waitMsg').textContent='Phone linked. Waiting for the host to start the game.'+(heard?'':' Tap this screen once to turn the sound on.')});
+        c.on('close',()=>{conns=conns.filter(x=>x!==c);if(!conns.length)$('#waitMsg').textContent=WAITMSG})});
       peer.on('error',e=>{if(e&&e.type==='unavailable-id'){try{peer.destroy()}catch(_){}if(++tries>3){code=newCode();tries=0}setTimeout(open,tries?2500:0)}});
       peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
     };open();
@@ -561,8 +615,8 @@ function peerLink(){
     if(state==='fail')return;
     try{conn&&conn.close()}catch(e){}
     conn=peer.connect(PRE+code,{reliable:true});
-    conn.on('open',()=>{state='ok';push();render()});
-    conn.on('data',d=>{if(d&&d.need)push()});
+    conn.on('open',()=>{state='ok';try{conn.send({vol})}catch(e){}push();render()});
+    conn.on('data',d=>{if(d&&d.need)push();if(d&&d.tested)onTested(d)});
     conn.on('close',()=>{state='lost';render()});
     conn.on('error',()=>{state='fail';render()});
     setTimeout(()=>{if(state==='connecting'){state='fail';render()}},9000);
@@ -572,6 +626,7 @@ function peerLink(){
   $('#codeIn').value=store.get('feud.code')||'';
   return{
     linked:()=>state==='ok',
+    state:()=>state,code:()=>code,connect:c=>connect(c),
     relink(){try{conn&&conn.close()}catch(e){}conn=null;state='off';$('#codeIn').value='';store.set('feud.code','')},
     send(g){if(conn&&conn.open)try{conn.send(g)}catch(e){}},
     render(){

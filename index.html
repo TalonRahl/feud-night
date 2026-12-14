@@ -318,10 +318,27 @@ function newGame(){
 }
 
 /* ---------- sound ---------- */
-let ac=null,heard=false;
-function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
-function tone(f,t0,d,type,g){const a=audio();if(!a)return;const o=a.createOscillator(),v=a.createGain(),t=a.currentTime+t0;o.type=type||'sine';o.frequency.value=f;v.gain.setValueAtTime(g||.22,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(a.destination);o.start(t);o.stop(t+d+.05)}
-const sfx={ding(){tone(1046,0,.45);tone(1568,.12,.7)},x(){tone(98,0,.9,'sawtooth',.28);tone(104,0,.9,'square',.12)},win(){[523,659,784,1046].forEach((f,i)=>tone(f,i*.1,.45,'triangle'))},steal(){[392,330,262].forEach((f,i)=>tone(f,i*.14,.4,'square',.12))},end(){[523,659,784,1046,784,1046].forEach((f,i)=>tone(f,i*.16,.55,'triangle'))}};
+let ac=null,master=null,heard=false;
+function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.9;const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination)}catch(e){ac=null}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
+function env(a,t,peak,dur,att){const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+(att||.004));g.gain.exponentialRampToValueAtTime(.0004,t+dur);g.connect(master);return g}
+function osc(a,type,f,t,dur,dest,gain){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.value=gain;o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05);return o}
+function bell(f,t0,dur,vol){const a=audio();if(!a)return;const t=a.currentTime+t0,out=env(a,t,vol,dur);
+  [[1,1,1],[2.01,.45,.55],[3.0,.22,.4],[4.17,.12,.3],[5.43,.07,.22]].forEach(([r,g,d])=>{const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.value=f*r;og.gain.setValueAtTime(g,t);og.gain.exponentialRampToValueAtTime(.0004,t+dur*d);o.connect(og);og.connect(out);o.start(t);o.stop(t+dur+.05)})}
+function buzz(t0,dur){const a=audio();if(!a)return;const t=a.currentTime+t0,out=a.createGain();
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.34,t+.012);out.gain.setValueAtTime(.34,t+dur-.05);out.gain.linearRampToValueAtTime(0,t+dur);out.connect(master);
+  const ws=a.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/512-1;c[i]=Math.tanh(5*x)}ws.curve=c;
+  const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.Q.value=2;ws.connect(lp);lp.connect(out);
+  osc(a,'sawtooth',146,t,dur,ws,.45);osc(a,'sawtooth',153,t,dur,ws,.45);osc(a,'square',73,t,dur,ws,.35);osc(a,'square',220,t,dur,ws,.12)}
+function brass(f,t0,dur,vol){const a=audio();if(!a)return;const t=a.currentTime+t0,out=env(a,t,vol,dur,.03),lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(900,t);lp.frequency.linearRampToValueAtTime(3200,t+.08);lp.connect(out);osc(a,'sawtooth',f,t,dur,lp,.5);osc(a,'sawtooth',f*1.006,t,dur,lp,.5)}
+const sfx={
+  ding(){bell(1568,0,1.5,.34)},
+  top(){bell(1568,0,1.6,.32);bell(2093,.16,1.8,.3);[2637,3136,3520].forEach((f,i)=>bell(f,.32+i*.06,.6,.08))},
+  soft(){bell(1175,0,.9,.14)},
+  x(){buzz(0,.95)},
+  steal(){[311,294,277].forEach((f,i)=>brass(f,i*.22,.5,.16))},
+  win(){bell(2637,0,.5,.18);bell(3136,.08,.9,.2);[523,659,784,1047].forEach((f,i)=>brass(f,.12+i*.09,.55,.12));brass(1047,.5,1.1,.14)},
+  end(){[[523,0],[659,.18],[784,.36],[1047,.54],[784,.9],[1047,1.08]].forEach(([f,t])=>brass(f,t,.7,.15));brass(523,1.08,1.6,.1);brass(659,1.08,1.6,.1)}
+};
 document.addEventListener('pointerdown',()=>{audio();heard=true;$('#sndTip').hidden=true},{passive:true});
 
 /* ---------- game rules ---------- */
@@ -334,8 +351,8 @@ const A={
     const q=cur();if(!q||i>=q.a.length)return;
     if(G.rev[i]){G.rev[i]=false;G.late[i]=false;return}
     G.rev[i]=true;
-    if(G.ph==='done'){G.late[i]=true;return}
-    fx('ding');
+    if(G.ph==='done'){G.late[i]=true;fx('soft');return}
+    fx(i===0?'top':'ding');
     if(G.ph==='steal')give(other(G.ctl),true);
     else if(G.ph==='play'&&allUp())give(G.ctl);
   }),
@@ -346,7 +363,7 @@ const A={
     else fx('x',1);
   }),
   missed:()=>act(()=>{fx('x',1);give(G.ctl)}),
-  rest:()=>act(()=>{const q=cur();q.a.forEach((_,i)=>{if(!G.rev[i]){G.rev[i]=true;G.late[i]=true}})}),
+  rest:()=>act(()=>{const q=cur();q.a.forEach((_,i)=>{if(!G.rev[i]){G.rev[i]=true;G.late[i]=true}});fx('soft')}),
   next:()=>act(()=>{
     if(G.target&&G.teams.some(t=>t.s>=G.target)){G.over=true;fx('end');return}
     if(G.ri+1<G.qs.length){G.ri++;newRound();return}

@@ -202,6 +202,7 @@ Paddington 12"></textarea>
 #tvBar{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:12;opacity:.7}
 #tvBar:hover{opacity:1}
 #tvBar button{min-height:36px;padding:4px 12px;font-size:14px}
+#fsBtn{line-height:1.1;text-align:center}
 #xs{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:9;background:rgba(0,0,0,.35)}
 #xs.show{display:grid;animation:pop .28s ease-out}
 #xs div{display:flex;gap:2.4vw}
@@ -236,7 +237,7 @@ Paddington 12"></textarea>
   <div id="grid"></div>
   <div id="dock"></div>
 </main>
-<div id="tvBar" hidden><span id="tvSmall" style="align-self:center;font-weight:800;font-size:14px;color:var(--mut)"></span><button class="ghost" data-a="menu">Menu</button><button class="ghost" id="newCode">New code</button><button class="ghost" id="fsBtn">Full screen</button></div>
+<div id="tvBar" hidden><span id="tvSmall" style="align-self:center;font-weight:800;font-size:14px;color:var(--mut)"></span><button class="ghost" data-a="menu">Menu</button><button class="ghost" id="newCode">New code</button><button class="ghost" id="fsBtn">Fullscreen</button></div>
 <div id="xs" aria-hidden="true"><div></div></div>
 <div id="sndTip" hidden>Tap anywhere to turn on sound</div>
 <div id="wait" hidden><div><h2>Waiting for the host</h2><div id="tvCode" hidden></div><p id="waitMsg">Getting a code for this TV…</p></div></div>
@@ -799,7 +800,10 @@ $('#fmOnly').onclick=()=>{G=null;const f=newFm('');if(!f){$('#qCount').textConte
   G={teams:[{n:tA.value.trim()||'Team 1',s:0},{n:tB.value.trim()||'Team 2',s:0}],qs:[],spare:[],target:0,ri:0,rev:[],late:[],x:0,ph:'done',ctl:null,aw:null,over:true,fx:{n:0},fm:f,fmOnly:true};
   hist=[];lastFx=0;savePrefs();save();location.hash='host';wake()};
 $('#resHost').onclick=()=>{location.hash='host';wake()};
-$('#fsBtn').onclick=()=>{const d=document.documentElement;try{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);p&&p.catch&&p.catch(()=>{})}catch(e){}};
+const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function fsLabel(){$('#fsBtn').innerHTML=isFs()?'Exit<br>Fullscreen':'Fullscreen'}
+$('#fsBtn').onclick=()=>{const d=document.documentElement;try{const p=isFs()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(d.requestFullscreen||d.webkitRequestFullscreen).call(d);p&&p.then&&p.then(fsLabel,()=>{})}catch(e){}setTimeout(fsLabel,300)};
+document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
 function wake(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
 
 

@@ -267,6 +267,9 @@ Paddington 12"></textarea>
   <div id="adj"></div>
   <h3>Give the pot by hand</h3>
   <div class="mg"><button class="gold" data-a="aw0" id="maw0"></button><button class="gold" data-a="aw1" id="maw1"></button></div>
+  <h3>Host</h3>
+  <div class="mg" style="margin-bottom:6px"><button class="wide" data-a="imhost" style="grid-column:1/-1">I'm the host · show every answer on this device</button></div>
+  <p class="note" id="imMsg" style="margin:0 0 14px">Answers missing or blank? Tap this. Nothing gets revealed on the TV.</p>
   <h3>Round</h3>
   <div class="mg"><button data-a="swap">Switch control</button><button data-a="refo">Back to face-off</button><button data-a="skip">Skip this question</button><button data-a="finish">End game now</button><button data-a="relink">Link a different TV</button></div>
   <h3>Sound</h3>
@@ -401,7 +404,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 let BANK=[],bankState='loading';
-fetch('questions.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{BANK=(Array.isArray(d)?d:[]).map(o=>({q:String(o[0]),a:o[1].map(x=>[String(x[0]),+x[1]]),adult:!!o[2]}));bankState='ok';if(!view)renderSetup()}).catch(()=>{bankState='fail';if(!view)renderSetup()});
+fetch('questions.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{BANK=(Array.isArray(d)?d:[]).map(o=>({q:String(o[0]),a:o[1].map(x=>[String(x[0]),+x[1]]),adult:!!o[2]}));bankState='ok';if(G&&view!=='board'&&needsAnswers(G)){restoreAnswers(G);save()}if(!view)renderSetup();else render()}).catch(()=>{bankState='fail';if(!view)renderSetup()});
 
 const els={setup:$('#setup'),game:$('#game'),host:$('#host'),grid:$('#grid'),dock:$('#dock')};
 const tA=$('#tA'),tB=$('#tB'),nR=$('#nR'),paste=$('#paste');
@@ -427,6 +430,22 @@ const allUp=()=>{const q=cur();return q&&q.a.every((_,i)=>G.rev[i])};
 
 function cleanQs(arr){return(Array.isArray(arr)?arr:[]).map(o=>({q:String(o&&o.q||'').trim().slice(0,180),a:(Array.isArray(o&&o.a)?o.a:[]).map(x=>Array.isArray(x)?[String(x[0]).trim().slice(0,40),Math.max(1,Math.round(+x[1]||1))]:[String(x&&(x.answer||x.a)||'').trim().slice(0,40),Math.max(1,Math.round(+(x&&(x.points||x.p))||1))]).filter(x=>x[0]).slice(0,8)})).filter(o=>o.q&&o.a.length>=3)}
 function parsePaste(t){return cleanQs(t.split(/\n\s*\n/).map(b=>{const L=b.split('\n').map(s=>s.trim()).filter(Boolean);const q=L.shift();return{q,a:L.map((l,i)=>{const m=l.match(/^(.*?)[\s,:\-–—]+(\d{1,3})$/);return m?[m[1].replace(/^\d+[.)]\s*/,''),+m[2]]:[l.replace(/^\d+[.)]\s*/,''),Math.max(2,40-i*7)]})}}))}
+/* ---------- answer recovery: refill blank answers from the question list, on this device only ---------- */
+const blankQ=q=>!q||!Array.isArray(q.a)||!q.a.length||q.a.some(a=>!a||!a[0]);
+const needsAnswers=g=>!!(g&&(g.tvCopy||(g.qs||[]).some(blankQ)));
+function fullAnswers(text){
+  const top=a=>a.slice(0,8).sort((x,y)=>y[1]-x[1]).map(x=>[x[0],x[1]]);
+  const b=BANK.find(x=>x.q===text);if(b)return top(b.a);
+  const pasted=[(store.get('feud.prefs')||{}).p,paste.value].filter(Boolean);
+  for(const t of pasted){const m=parsePaste(t).find(x=>x.q===text);if(m)return top(m.a)}
+  return null}
+function restoreAnswers(g){
+  let fixed=0,missing=0;
+  (g.qs||[]).forEach(q=>{if(!blankQ(q))return;const a=fullAnswers(q.q);if(a&&a.length===q.a.length){q.a=a;fixed++}else missing++});
+  if(!missing){
+    if(g.tvCopy&&(!g.spare||!g.spare.length)){const have=new Set(g.qs.map(q=>q.q));g.spare=shuffle(bankPool().filter(q=>!have.has(q.q))).slice(0,10).map(q=>({q:q.q,a:q.a.slice(0,8).sort((x,y)=>y[1]-x[1])}))}
+    delete g.tvCopy}
+  return{fixed,missing}}
 function topicTests(){return $('#kw').value.toLowerCase().split(/[,;]+|\s+or\s+/).map(s=>s.trim()).filter(s=>s.length>1).map(t=>new RegExp('\\b'+t.replace(/(es|s)$/,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'))}
 function bankPool(){const all=$('#crowd').value==='1',ts=topicTests();return BANK.filter(q=>(all||!q.adult)&&(!ts.length||ts.some(r=>r.test(q.q))))}
 const pool=()=>src==='paste'?parsePaste(paste.value):bankPool();
@@ -546,11 +565,18 @@ const A={
   finish:()=>act(()=>{G.over=true;fx('end');moreOpen=false}),
   aw0:()=>act(()=>{give(0);moreOpen=false}),aw1:()=>act(()=>{give(1);moreOpen=false}),
   undo:()=>{if(view==='board'||!hist.length)return;G=JSON.parse(hist.pop());lastFx=G.fx.n;save();render()},
-  more:()=>{moreOpen=true;render()},
+  more:()=>{moreOpen=true;$('#imMsg').textContent='Answers missing or blank? Tap this. Nothing gets revealed on the TV.';render()},
   relink:()=>{moreOpen=false;render();openRelink()},close:()=>{moreOpen=false;render()},
   menu:()=>{moreOpen=false;location.hash=''},
   again:()=>{moreOpen=false;if(view==='board')return;prefs.role='host';location.hash='';setTimeout(()=>{$('#hostSetup').hidden=false;const t=$('#tA').closest('.card');t&&t.scrollIntoView({block:'start'});t&&$('#tA').focus({preventScroll:true})},50)},
   exit:()=>{moreOpen=false;if(view==='board'){G=null;slotKey='';store.set('feud.board',null)}location.hash=''},
+  imhost:()=>{if(!G||view==='board')return;const m=$('#imMsg');
+    if(bankState==='loading'){m.textContent='Still loading the survey questions. Try again in a second.';return}
+    const r=restoreAnswers(G),fmLost=G.fm&&G.fm.tv;
+    if(r.fixed){hist=[];save();render()}
+    $('#imMsg').textContent=r.missing?`Got the answers back for ${r.fixed} question${r.fixed===1?'':'s'}, but couldn't find ${r.missing}. Those were typed in on another device; use Skip this question to swap them out.`
+      :r.fixed?`Done. This device has every answer again (${r.fixed} question${r.fixed===1?'':'s'} fixed). Nothing was shown on the TV.`
+      :fmLost?"The main game is fine. Fast Money questions can't be recovered on this device; start a new Fast Money.":'This device already has every answer. Nothing changed on the TV.'},
   fm:()=>{if(!G)return;const[a,b]=G.teams,f=newFm(a.s===b.s?'':(a.s>b.s?a.n:b.n));if(!f){alert('Not enough survey questions for Fast Money right now.');return}act(()=>{G.fm=f})},
   fmGo:()=>fmSet(t=>{const r=fmLeft(t);if(t.run){t.left=r;t.run=false}else if(r>0){t.run=true;t.at=Date.now();t.used=true}t.seq++}),
   fmReset:()=>fmSet(t=>{t.left=t.len;t.run=false;t.seq++}),
@@ -804,7 +830,7 @@ function renderSetup(){
 function render(){
   const h=location.hash.slice(1);view=['board','host','play'].includes(h)?h:'';
   /* a TV only holds a copy with the unrevealed answers blanked out; never run the game from it */
-  if(view!=='board'&&G&&G.tvCopy){G=null;hist=[];slotKey=''}
+  if(view!=='board'&&G&&G.tvCopy){if(bankState!=='loading'&&!G.fm&&!restoreAnswers(G).missing){hist=[];store.set('feud.game',G)}else{G=null;hist=[];slotKey=''}}
   if(view!=='board'&&!G)G=loadSaved();
   if(view==='board'&&!G&&!boardTried){boardTried=true;const b=store.get('feud.board');if(b&&Array.isArray(b.qs)&&(!b.over||b.fm)){G=b;lastFx=b.fx?b.fx.n:0;if(b.fm&&b.fm.tm)tvClk={left:b.fm.tm.left,run:false,recv:performance.now(),seq:b.fm.tm.seq}}}
   if((view==='host'||view==='play')&&!G){location.hash='';return}

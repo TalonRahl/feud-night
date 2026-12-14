@@ -413,7 +413,7 @@ let src=prefs.s==='paste'?'paste':'bank';
 let boardTried=false,G=null,hist=[],view='',lastFx=0,slotKey='',moreOpen=false;
 const savePrefs=()=>store.set('feud.prefs',{role:prefs.role,a:tA.value,b:tB.value,r:nR.value,p:paste.value,s:src,c:$('#crowd').value,k:$('#kw').value});
 
-function loadSaved(){const g=store.get('feud.game');if(g&&Array.isArray(g.qs)&&(g.qs.length||g.fm)){if(!g.ph)g.ph=g.aw?'done':'face';return g}return null}
+function loadSaved(){const g=store.get('feud.game');if(g&&!g.tvCopy&&Array.isArray(g.qs)&&(g.qs.length||g.fm)){if(!g.ph)g.ph=g.aw?'done':'face';return g}return null}
 G=location.hash==='#board'?null:loadSaved();lastFx=G?G.fx.n:0;
 
 const mult=i=>i<2?1:i===2?2:3;
@@ -635,7 +635,7 @@ function fmTv(f){
 function forTv(g){
   const o=Object.assign({},g);
   o.qs=(g.qs||[]).map((q,qi)=>({q:q.q,a:q.a.map((a,i)=>qi===g.ri&&g.rev[i]?a:['',0])}));
-  o.spare=[];if(g.fm)o.fm=fmTv(g.fm);return o;
+  o.spare=[];o.tvCopy=1;if(g.fm)o.fm=fmTv(g.fm);return o;
 }
 
 /* phone screen */
@@ -803,6 +803,8 @@ function renderSetup(){
 }
 function render(){
   const h=location.hash.slice(1);view=['board','host','play'].includes(h)?h:'';
+  /* a TV only holds a copy with the unrevealed answers blanked out; never run the game from it */
+  if(view!=='board'&&G&&G.tvCopy){G=null;hist=[];slotKey=''}
   if(view!=='board'&&!G)G=loadSaved();
   if(view==='board'&&!G&&!boardTried){boardTried=true;const b=store.get('feud.board');if(b&&Array.isArray(b.qs)&&(!b.over||b.fm)){G=b;lastFx=b.fx?b.fx.n:0;if(b.fm&&b.fm.tm)tvClk={left:b.fm.tm.left,run:false,recv:performance.now(),seq:b.fm.tm.seq}}}
   if((view==='host'||view==='play')&&!G){location.hash='';return}

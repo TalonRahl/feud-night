@@ -94,9 +94,9 @@ textarea{min-height:180px;font-family:ui-monospace,Menlo,monospace;font-size:15p
     <div id="pBank">
       <div class="row">
         <div><label for="crowd">Crowd</label><select id="crowd"><option value="0">Family-friendly</option><option value="1">Anything goes (adults)</option></select></div>
-        <div><label for="kw">Topic filter (optional)</label><input id="kw" placeholder="Christmas, food, dog, school…" maxlength="40" autocomplete="off"></div>
+        <div><label for="kw">Topic filter (optional)</label><input id="kw" placeholder="e.g. Christmas or food, dog, school" maxlength="40" autocomplete="off"></div>
       </div>
-      <p class="note">Nearly 8,000 survey questions with their real answer counts, collected from game show fan sites. Questions you've already played are skipped. Source: <a href="https://github.com/iesl/protoqa-data">ProtoQA dataset</a>, CC BY 4.0.</p>
+      <p class="note">About 7,000 questions from real Family Feud episodes, with the show's real answer counts, transcribed by fans. Topic filter: matches words in the question; separate several topics with commas. Questions you've already played are skipped. Source: <a href="https://github.com/iesl/protoqa-data">ProtoQA dataset</a>, CC BY 4.0.</p>
     </div>
     <div id="pPaste" hidden>
       <label for="paste">One question per block: question on the first line, then one answer per line with its points. Leave a blank line between questions.</label>
@@ -298,7 +298,8 @@ const allUp=()=>{const q=cur();return q&&q.a.every((_,i)=>G.rev[i])};
 
 function cleanQs(arr){return(Array.isArray(arr)?arr:[]).map(o=>({q:String(o&&o.q||'').trim().slice(0,180),a:(Array.isArray(o&&o.a)?o.a:[]).map(x=>Array.isArray(x)?[String(x[0]).trim().slice(0,40),Math.max(1,Math.round(+x[1]||1))]:[String(x&&(x.answer||x.a)||'').trim().slice(0,40),Math.max(1,Math.round(+(x&&(x.points||x.p))||1))]).filter(x=>x[0]).slice(0,8)})).filter(o=>o.q&&o.a.length>=3)}
 function parsePaste(t){return cleanQs(t.split(/\n\s*\n/).map(b=>{const L=b.split('\n').map(s=>s.trim()).filter(Boolean);const q=L.shift();return{q,a:L.map((l,i)=>{const m=l.match(/^(.*?)[\s,:\-–—]+(\d{1,3})$/);return m?[m[1].replace(/^\d+[.)]\s*/,''),+m[2]]:[l.replace(/^\d+[.)]\s*/,''),Math.max(2,40-i*7)]})}}))}
-function bankPool(){const all=$('#crowd').value==='1',k=$('#kw').value.trim().toLowerCase();return BANK.filter(q=>(all||!q.adult)&&(!k||q.q.toLowerCase().includes(k)||q.a.some(a=>a[0].toLowerCase().includes(k))))}
+function topicTests(){return $('#kw').value.toLowerCase().split(/[,;]+|\s+or\s+/).map(s=>s.trim()).filter(s=>s.length>1).map(t=>new RegExp('\\b'+t.replace(/(es|s)$/,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'))}
+function bankPool(){const all=$('#crowd').value==='1',ts=topicTests();return BANK.filter(q=>(all||!q.adult)&&(!ts.length||ts.some(r=>r.test(q.q))))}
 const pool=()=>src==='paste'?parsePaste(paste.value):bankPool();
 const want=()=>nR.value==='300'?4:+nR.value;
 function shuffle(a){a=a.slice();for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a}

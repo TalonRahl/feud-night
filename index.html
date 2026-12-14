@@ -56,6 +56,15 @@ textarea{min-height:180px;font-family:ui-monospace,Menlo,monospace;font-size:15p
   <h1>Feud Night</h1>
   <p class="lede">Survey-says party game. The board goes on the TV; you run it from your iPhone.</p>
 
+  <section class="card" id="roleCard">
+    <h2>Which screen is this?</h2>
+    <div class="row">
+      <button class="gold" id="roleHost">I'm the host (my phone)</button>
+      <button data-go="board">This is the TV</button>
+    </div>
+    <p class="note">The host picks everything: teams, game length, crowd and topic. The TV has no settings; it just shows the board and follows the host.</p>
+  </section>
+  <div id="hostSetup" hidden>
   <section class="card" id="resumeCard" hidden>
     <h2>Game in progress</h2>
     <p class="note" id="resumeInfo" style="margin-top:0"></p>
@@ -73,7 +82,7 @@ textarea{min-height:180px;font-family:ui-monospace,Menlo,monospace;font-size:15p
     </div>
     <label for="nR">Game length</label>
     <select id="nR"></select>
-    <p class="note">Like the show: rounds 1–2 score normally, round 3 is double points, rounds 4 and up are triple. First to 300 ends the game after the round where a team reaches 300.</p>
+    <p class="note">Like the show: rounds 1–2 score normally, round 3 is double points, rounds 4 and up are triple. Show rules: four rounds (single, single, double, triple); a team reaching 300 wins; if nobody has 300 after round 4, a sudden-death question decides it.</p>
   </section>
 
   <section class="card">
@@ -110,13 +119,12 @@ Paddington 12"></textarea>
   <section class="card">
     <h2>Start a new game</h2>
     <div class="go">
-      <button class="gold" data-go="host">Host on this phone<small>You see every answer and run the game. The TV shows the board.</small></button>
-      <button class="ghost" data-go="board">This screen is the TV board<small>Open this page on the TV's browser, a laptop plugged into the TV, or an iPad AirPlayed to it. It shows a 4-letter code.</small></button>
-      <button class="ghost" data-go="play">Play on one screen<small>No host phone: tap the tiles on the board itself (good for AirPlay mirroring a single device).</small></button>
+      <button class="gold" data-go="host">Start and link the TV<small>You'll type the 4-letter code the TV is showing. You see every answer; the TV only sees what you reveal.</small></button>
+      <button class="ghost" data-go="play">Play on one screen instead<small>No separate TV device: this screen shows the board and you tap the tiles on it (good for AirPlay mirroring).</small></button>
     </div>
     <ol class="how">
-      <li><b>TV:</b> open this web address on the TV's device and pick This screen is the TV board. A big 4-letter code appears.</li>
-      <li><b>Your iPhone:</b> set up teams and questions here, tap Host on this phone, and type that code.</li>
+      <li><b>TV:</b> open this web address on the TV's device and tap This is the TV. A big 4-letter code appears.</li>
+      <li><b>Your phone:</b> tap I'm the host, set up the game, tap Start and link the TV, and type that code.</li>
       <li>They're linked over the internet. Everything you tap on your phone shows up on the TV in about a second. The TV only ever gets answers you reveal.</li>
     </ol>
   </section>
@@ -132,6 +140,7 @@ Paddington 12"></textarea>
       <li><span><b>Next.</b> Reveal the rest for fun (no points), then go to the next round. First family to 300 wins.</span></li>
     </ol>
   </section>
+  </div>
 </main>
 
 <style>
@@ -146,7 +155,7 @@ Paddington 12"></textarea>
 .pot .big{font-size:clamp(34px,6.4vw,90px)}
 .pot small{display:block;color:var(--gold);font-weight:800;font-size:clamp(11px,1.3vw,15px);white-space:nowrap}
 .marks{display:flex;justify-content:center;gap:6px;min-height:18px}
-.marks i{font-style:normal;font-family:Anton;color:var(--red);font-size:clamp(16px,2vw,26px);line-height:1;opacity:.18}
+.marks i{display:grid;place-items:center;width:clamp(18px,2.2vw,28px);height:clamp(18px,2.2vw,28px);background:#040000;border:2px solid #ff2b20;border-radius:4px;opacity:.22}.marks i svg{width:82%;height:82%}
 .marks i.on{opacity:1}
 #q{background:var(--deep);border-radius:14px;padding:8px 16px;text-align:center;font-weight:800;font-size:clamp(17px,2.9vw,40px);line-height:1.2}
 #status{text-align:center;font-family:Anton;letter-spacing:.04em;font-size:clamp(16px,2.4vw,32px);color:var(--gold);min-height:1.2em;line-height:1.2}
@@ -171,8 +180,8 @@ Paddington 12"></textarea>
 #tvBar button{min-height:36px;padding:4px 12px;font-size:14px}
 #xs{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:9;background:rgba(0,0,0,.35)}
 #xs.show{display:grid;animation:pop .28s ease-out}
-#xs div{display:flex;gap:3vw}
-#xs b{font-family:Anton;font-size:min(30vw,46vh);color:var(--red);-webkit-text-stroke:min(1vw,8px) #fff;line-height:1;text-shadow:0 0 40px rgba(229,50,45,.8)}
+#xs div{display:flex;gap:2.4vw}
+#xs b{display:grid;place-items:center;width:min(25vw,42vh);height:min(25vw,42vh);background:radial-gradient(circle,#220707,#040000 70%);border:min(.8vw,8px) solid #ff2b20;border-radius:min(1.6vw,16px);box-shadow:0 0 40px rgba(255,43,32,.75),inset 0 0 36px rgba(255,43,32,.35)}#xs svg{width:80%;height:80%;filter:drop-shadow(0 0 14px rgba(255,40,30,.95))}
 @keyframes pop{from{transform:scale(1.5);opacity:0}}
 #over,#wait{position:fixed;inset:0;z-index:8;display:grid;place-items:center;text-align:center;background:rgba(3,10,35,.92);padding:24px}
 #over h2{font-size:clamp(40px,9vw,110px);color:var(--gold);margin:0}
@@ -195,7 +204,7 @@ Paddington 12"></textarea>
 <main id="game" hidden>
   <div class="top">
     <div class="team" id="t0"><b></b><span class="big">0</span></div>
-    <div class="pot"><small id="potLbl">Round 1</small><span class="big" id="pot">0</span><div class="marks" id="marks"><i>X</i><i>X</i><i>X</i></div></div>
+    <div class="pot"><small id="potLbl">Round 1</small><span class="big" id="pot">0</span><div class="marks" id="marks"><i><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="xg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a6e"/><stop offset=".5" stop-color="#ff1e12"/><stop offset="1" stop-color="#b00800"/></linearGradient></defs><g stroke="url(#xg)" stroke-width="22" stroke-linecap="square"><line x1="18" y1="18" x2="82" y2="82"/><line x1="82" y1="18" x2="18" y2="82"/></g><g stroke="#ffd9d4" stroke-width="3" opacity=".6"><line x1="22" y1="18" x2="82" y2="78"/><line x1="78" y1="18" x2="18" y2="78"/></g></svg></i><i><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="xg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a6e"/><stop offset=".5" stop-color="#ff1e12"/><stop offset="1" stop-color="#b00800"/></linearGradient></defs><g stroke="url(#xg)" stroke-width="22" stroke-linecap="square"><line x1="18" y1="18" x2="82" y2="82"/><line x1="82" y1="18" x2="18" y2="82"/></g><g stroke="#ffd9d4" stroke-width="3" opacity=".6"><line x1="22" y1="18" x2="82" y2="78"/><line x1="78" y1="18" x2="18" y2="78"/></g></svg></i><i><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="xg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a6e"/><stop offset=".5" stop-color="#ff1e12"/><stop offset="1" stop-color="#b00800"/></linearGradient></defs><g stroke="url(#xg)" stroke-width="22" stroke-linecap="square"><line x1="18" y1="18" x2="82" y2="82"/><line x1="82" y1="18" x2="18" y2="82"/></g><g stroke="#ffd9d4" stroke-width="3" opacity=".6"><line x1="22" y1="18" x2="82" y2="78"/><line x1="78" y1="18" x2="18" y2="78"/></g></svg></i></div></div>
     <div class="team" id="t1"><b></b><span class="big">0</span></div>
   </div>
   <div id="q"></div>
@@ -267,13 +276,13 @@ fetch('questions.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{BAN
 
 const els={setup:$('#setup'),game:$('#game'),host:$('#host'),grid:$('#grid'),dock:$('#dock')};
 const tA=$('#tA'),tB=$('#tB'),nR=$('#nR'),paste=$('#paste');
-nR.add(new Option('First to 300 (show rules)','300'));for(let i=3;i<=8;i++)nR.add(new Option(i+' rounds',i));
+nR.add(new Option('Show rules: 4 rounds, first to 300, sudden death if needed','300'));for(let i=3;i<=8;i++)nR.add(new Option(i+' rounds',i));
 const prefs=store.get('feud.prefs')||{};
 tA.value=prefs.a||'Team 1';tB.value=prefs.b||'Team 2';nR.value=prefs.r||'300';paste.value=prefs.p||'';
 $('#crowd').value=prefs.c||'0';$('#kw').value=prefs.k||'';
 let src=prefs.s==='paste'?'paste':'bank';
 let boardTried=false,G=null,hist=[],view='',lastFx=0,slotKey='',moreOpen=false;
-const savePrefs=()=>store.set('feud.prefs',{a:tA.value,b:tB.value,r:nR.value,p:paste.value,s:src,c:$('#crowd').value,k:$('#kw').value});
+const savePrefs=()=>store.set('feud.prefs',{role:prefs.role,a:tA.value,b:tB.value,r:nR.value,p:paste.value,s:src,c:$('#crowd').value,k:$('#kw').value});
 
 function loadSaved(){const g=store.get('feud.game');if(g&&Array.isArray(g.qs)&&g.qs.length){if(!g.ph)g.ph=g.aw?'done':'face';return g}return null}
 G=loadSaved();lastFx=G?G.fx.n:0;
@@ -282,15 +291,16 @@ const mult=i=>i<2?1:i===2?2:3;
 const cur=()=>G&&G.qs[G.ri];
 const other=t=>t===0?1:0;
 const potNow=()=>{const q=cur();return q?q.a.reduce((t,a,i)=>t+(G.rev[i]?a[1]:0),0)*mult(G.ri):0};
-const isLast=()=>G.ri+1>=G.qs.length||(G.target&&G.teams.some(t=>t.s>=G.target));
-const roundLbl=()=>G.target?`Round ${G.ri+1} · first to ${G.target}`:`Round ${G.ri+1} of ${G.qs.length}`;
+const isLast=()=>(G.target&&G.teams.some(t=>t.s>=G.target))||(G.ri+1>=G.qs.length&&!G.target);
+const nextLbl=()=>isLast()?'Finish game':(G.target&&G.ri+1>=G.qs.length?'Sudden death':'Next round');
+const roundLbl=()=>G.ph==='sd'||G.sd&&G.ri>=4?'Sudden death':G.target?`Round ${G.ri+1} of 4 · first to ${G.target}`:`Round ${G.ri+1} of ${G.qs.length}`;
 const allUp=()=>{const q=cur();return q&&q.a.every((_,i)=>G.rev[i])};
 
 function cleanQs(arr){return(Array.isArray(arr)?arr:[]).map(o=>({q:String(o&&o.q||'').trim().slice(0,180),a:(Array.isArray(o&&o.a)?o.a:[]).map(x=>Array.isArray(x)?[String(x[0]).trim().slice(0,40),Math.max(1,Math.round(+x[1]||1))]:[String(x&&(x.answer||x.a)||'').trim().slice(0,40),Math.max(1,Math.round(+(x&&(x.points||x.p))||1))]).filter(x=>x[0]).slice(0,8)})).filter(o=>o.q&&o.a.length>=3)}
 function parsePaste(t){return cleanQs(t.split(/\n\s*\n/).map(b=>{const L=b.split('\n').map(s=>s.trim()).filter(Boolean);const q=L.shift();return{q,a:L.map((l,i)=>{const m=l.match(/^(.*?)[\s,:\-–—]+(\d{1,3})$/);return m?[m[1].replace(/^\d+[.)]\s*/,''),+m[2]]:[l.replace(/^\d+[.)]\s*/,''),Math.max(2,40-i*7)]})}}))}
 function bankPool(){const all=$('#crowd').value==='1',k=$('#kw').value.trim().toLowerCase();return BANK.filter(q=>(all||!q.adult)&&(!k||q.q.toLowerCase().includes(k)||q.a.some(a=>a[0].toLowerCase().includes(k))))}
 const pool=()=>src==='paste'?parsePaste(paste.value):bankPool();
-const want=()=>nR.value==='300'?15:+nR.value;
+const want=()=>nR.value==='300'?4:+nR.value;
 function shuffle(a){a=a.slice();for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 
 function newGame(){
@@ -300,7 +310,7 @@ function newGame(){
   let fresh=p.filter(q=>!used.includes(q.q));if(fresh.length<want()+4)fresh=p;
   const picked=shuffle(fresh);
   const qs=picked.slice(0,want()).map(q=>({q:q.q,a:q.a.slice(0,8).sort((x,y)=>y[1]-x[1])}));
-  const spare=picked.slice(want(),want()+6).map(q=>({q:q.q,a:q.a.slice(0,8).sort((x,y)=>y[1]-x[1])}));
+  const spare=picked.slice(want(),want()+10).map(q=>({q:q.q,a:q.a.slice(0,8).sort((x,y)=>y[1]-x[1])}));
   store.set('feud.used',used.concat(qs.map(q=>q.q)).slice(-600));
   G={teams:[{n:tA.value.trim()||'Team 1',s:0},{n:tB.value.trim()||'Team 2',s:0}],qs,spare,target:nR.value==='300'?300:0,ri:0,rev:[],late:[],x:0,ph:'face',ctl:null,aw:null,over:false,fx:{n:0}};
   lastFx=0;hist=[];savePrefs();save();return true
@@ -336,7 +346,12 @@ const A={
   }),
   missed:()=>act(()=>{fx('x',1);give(G.ctl)}),
   rest:()=>act(()=>{const q=cur();q.a.forEach((_,i)=>{if(!G.rev[i]){G.rev[i]=true;G.late[i]=true}})}),
-  next:()=>act(()=>{if(G.ri+1>=G.qs.length||(G.target&&G.teams.some(t=>t.s>=G.target))){G.over=true;fx('end')}else{G.ri++;newRound()}}),
+  next:()=>act(()=>{
+    if(G.target&&G.teams.some(t=>t.s>=G.target)){G.over=true;fx('end');return}
+    if(G.ri+1<G.qs.length){G.ri++;newRound();return}
+    if(G.target&&G.spare&&G.spare.length){G.qs.push(G.spare.shift());G.ri++;newRound();G.ph='sd';G.sd=true;return}
+    G.over=true;fx('end')}),
+  sd0:()=>sdWin(0),sd1:()=>sdWin(1),
   skip:()=>act(()=>{if(G.spare&&G.spare.length){G.qs[G.ri]=G.spare.shift();newRound()}moreOpen=false}),
   swap:()=>act(()=>{if(G.ctl!==null)G.ctl=other(G.ctl);moreOpen=false}),
   refo:()=>act(()=>{G.ph='face';G.ctl=null;G.x=0;G.aw=null;moreOpen=false}),
@@ -346,6 +361,7 @@ const A={
   more:()=>{moreOpen=true;render()},close:()=>{moreOpen=false;render()},
   menu:()=>{moreOpen=false;location.hash=''}
 };
+function sdWin(t){act(()=>{const q=cur();G.rev[0]=true;const p=q.a[0][1]*mult(G.ri);G.teams[t].s+=p;G.aw={t,p};G.ph='done';G.over=true;fx('end')})}
 function newRound(){G.rev=[];G.late=[];G.x=0;G.aw=null;G.ctl=null;G.ph='face'}
 function adj(t,d){act(()=>{G.teams[t].s=Math.max(0,G.teams[t].s+d)})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){A[b.dataset.a]();return}const j=e.target.closest('[data-adj]');if(j){const[t,d]=j.dataset.adj.split(',');adj(+t,+d)}});
@@ -358,14 +374,16 @@ function controls(){
   if(!G||G.over)return{tip:'',btns:[]};
   const n=t=>G.teams[t].n,c=G.ctl;
   switch(G.ph){
+    case'sd':return{tip:'Only the #1 answer counts. Whoever names it first wins the game.',btns:[['sd0',n(0)+' got #1','gold'],['sd1',n(1)+' got #1','gold'],['strike','X (wrong)','red'],['undo','Undo','ghost'],['more','More','ghost']]};
     case'face':return{tip:'Tap the answer they said (or the closest), then pick who plays.',btns:[['ctl0',n(0)+' plays','gold'],['ctl1',n(1)+' plays','gold'],['strike','X (wrong)','red'],['undo','Undo','ghost'],['more','More','ghost']]};
     case'play':return{tip:'Right or close enough: tap that answer. Wrong: X.',btns:[['strike',`X  wrong · strike ${G.x+1} of 3`,'red'],['undo','Undo','ghost'],['more','More','ghost']]};
     case'steal':return{tip:`${n(other(c))} gets one guess to steal. On the board? Tap it. Not there? Steal missed.`,btns:[['missed','Steal missed','red'],['undo','Undo','ghost'],['more','More','ghost']]};
-    default:return{tip:'Reveal anything left, then move on.',btns:[...(allUp()?[]:[['rest','Reveal the rest','']]),['next',isLast()?'Finish game':'Next round','gold'],['undo','Undo','ghost'],['more','More','ghost']]};
+    default:return{tip:'Reveal anything left, then move on.',btns:[...(allUp()?[]:[['rest','Reveal the rest','']]),['next',nextLbl(),'gold'],['undo','Undo','ghost'],['more','More','ghost']]};
   }
 }
 function statusText(){
   if(!G)return['',''];const n=t=>G.teams[t].n;
+  if(G.ph==='sd')return['Sudden death! Top answer wins','steal'];
   if(G.ph==='face')return['Face-off!',''];
   if(G.ph==='play')return[`${n(G.ctl)} playing${G.x?` · ${G.x} strike${G.x>1?'s':''}`:''}`,''];
   if(G.ph==='steal')return[`${n(other(G.ctl))} can steal!`,'steal'];
@@ -374,8 +392,8 @@ function statusText(){
 }
 
 /* ---------- rendering ---------- */
-let xsTimer;
-function showX(n){const xs=$('#xs');xs.firstElementChild.innerHTML='<b>X</b>'.repeat(Math.max(1,n));xs.classList.remove('show');void xs.offsetWidth;xs.classList.add('show');clearTimeout(xsTimer);xsTimer=setTimeout(()=>xs.classList.remove('show'),1300)}
+let xsTimer;const XSVG='<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="xg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a6e"/><stop offset=".5" stop-color="#ff1e12"/><stop offset="1" stop-color="#b00800"/></linearGradient></defs><g stroke="url(#xg)" stroke-width="22" stroke-linecap="square"><line x1="18" y1="18" x2="82" y2="82"/><line x1="82" y1="18" x2="18" y2="82"/></g><g stroke="#ffd9d4" stroke-width="3" opacity=".6"><line x1="22" y1="18" x2="82" y2="78"/><line x1="78" y1="18" x2="18" y2="78"/></g></svg>';
+function showX(n){const xs=$('#xs');xs.firstElementChild.innerHTML=('<b>'+XSVG+'</b>').repeat(Math.max(1,n));xs.classList.remove('show');void xs.offsetWidth;xs.classList.add('show');clearTimeout(xsTimer);xsTimer=setTimeout(()=>xs.classList.remove('show'),1300)}
 function playFx(){
   if(!G||G.fx.n===lastFx)return;lastFx=G.fx.n;const k=G.fx.k;
   if(k==='x'){showX(G.fx.x);sfx.x();if(G.fx.then==='steal')setTimeout(sfx.steal,1000)}
@@ -461,6 +479,8 @@ document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=
   if(g==='board'){G=null;slotKey='';location.hash='board';return}
   if(newGame()){slotKey='';location.hash=g;wake()}
 }));
+if(prefs.role==='host')$('#hostSetup').hidden=false;
+$('#roleHost').onclick=()=>{$('#hostSetup').hidden=false;prefs.role='host';store.set('feud.prefs',Object.assign(store.get('feud.prefs')||{},{role:'host'}));$('#hostSetup').scrollIntoView({behavior:'smooth'})};
 $('#resPlay').onclick=()=>{location.hash='play';wake()};
 $('#resHost').onclick=()=>{location.hash='host';wake()};
 $('#fsBtn').onclick=()=>{const d=document.documentElement;try{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);p&&p.catch&&p.catch(()=>{})}catch(e){}};

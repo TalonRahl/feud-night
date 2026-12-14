@@ -218,6 +218,13 @@ Paddington 12"></textarea>
 #more{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.6);display:grid;place-items:end center;padding:12px}
 #more>div{width:min(560px,100%);max-height:90vh;overflow:auto;background:#0b2160;border:2px solid #2f56b4;border-radius:18px;padding:14px}
 #more h3{margin:0 0 8px;font-size:18px}
+#rlDlg{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.65);display:grid;place-items:start center;padding:max(10vh,calc(16px + env(safe-area-inset-top))) 16px 16px}
+#rlDlg>div{width:min(420px,100%);background:#0b2160;border:2px solid var(--gold);border-radius:18px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#rlDlg h3{margin:0 0 6px;font-size:22px;font-family:Anton,Impact,sans-serif;font-weight:400;color:var(--gold);letter-spacing:.02em}
+#rlCode{text-transform:uppercase;letter-spacing:.35em;font-weight:800;text-align:center;font-size:28px;min-height:60px}
+#rlMsg{min-height:1.5em;margin:8px 0;font-weight:700;color:var(--mut)}
+#rlMsg.ok{color:#8ff0a4}#rlMsg.bad{color:#ff8f8a}
+#rlDlg .mg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #more .mg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
 #more .adj{display:grid;grid-template-columns:1fr repeat(4,auto);gap:6px;align-items:center;margin-bottom:8px}
 #more .adj b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -248,6 +255,13 @@ Paddington 12"></textarea>
 <div id="sndTip" hidden>Tap anywhere to turn on sound</div>
 <div id="wait" hidden><div><h2>Waiting for the host</h2><div id="tvCode" hidden></div><p id="waitMsg">Getting a code for this TV…</p></div></div>
 <div id="over" hidden><div><h2 id="ovTitle"></h2><p id="ovScore"></p><p id="ovTv" class="note" style="font-size:18px" hidden></p><div class="row" style="margin-bottom:10px"><button class="red" data-a="exit" style="min-width:160px">Exit</button></div><div class="row" id="ovBtns"><button class="gold" data-a="again">Play again</button><button class="ghost" data-a="undo">Undo</button></div></div></div>
+<div id="rlDlg" hidden role="dialog" aria-modal="true" aria-labelledby="rlTitle"><div>
+  <h3 id="rlTitle">Link a different TV</h3>
+  <p class="note" id="rlNow" style="margin:0 0 10px"></p>
+  <input id="rlCode" maxlength="4" placeholder="TV code" autocomplete="off" autocapitalize="characters" enterkeyhint="go" aria-label="Code shown on the new TV">
+  <p id="rlMsg" aria-live="polite"></p>
+  <div class="mg"><button class="ghost" id="rlCancel">Cancel</button><button class="gold" id="rlGo">Connect</button></div>
+</div></div>
 <div id="more" hidden><div>
   <h3>Fix the score</h3>
   <div id="adj"></div>
@@ -533,7 +547,7 @@ const A={
   aw0:()=>act(()=>{give(0);moreOpen=false}),aw1:()=>act(()=>{give(1);moreOpen=false}),
   undo:()=>{if(view==='board'||!hist.length)return;G=JSON.parse(hist.pop());lastFx=G.fx.n;save();render()},
   more:()=>{moreOpen=true;render()},
-  relink:()=>{moreOpen=false;link.relink();render()},close:()=>{moreOpen=false;render()},
+  relink:()=>{moreOpen=false;render();openRelink()},close:()=>{moreOpen=false;render()},
   menu:()=>{moreOpen=false;location.hash=''},
   again:()=>{moreOpen=false;if(view==='board')return;prefs.role='host';location.hash='';setTimeout(()=>{$('#hostSetup').hidden=false;const t=$('#tA').closest('.card');t&&t.scrollIntoView({block:'start'});t&&$('#tA').focus({preventScroll:true})},50)},
   exit:()=>{moreOpen=false;if(view==='board'){G=null;slotKey='';store.set('feud.board',null)}location.hash=''},
@@ -556,6 +570,23 @@ function newRound(){G.rev=[];G.late=[];G.x=0;G.aw=null;G.ctl=null;G.ph='face'}
 function adj(t,d){act(()=>{G.teams[t].s=Math.max(0,G.teams[t].s+d)})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a]){A[b.dataset.a](b);return}const j=e.target.closest('[data-adj]');if(j){const[t,d]=j.dataset.adj.split(',');adj(+t,+d)}});
 $('#more').addEventListener('click',e=>{if(e.target.id==='more'){moreOpen=false;render()}});
+/* Link a different TV popup */
+let rlBusy=false;
+function openRelink(){const d=$('#rlDlg'),now=link.linked()?link.code():'';
+  $('#rlNow').textContent=now?`Right now you're linked to TV ${now}. It keeps the game until the new TV connects. Type the code showing on the new TV.`:'Type the 4-letter code showing on the TV.';
+  $('#rlCode').value='';$('#rlMsg').textContent='';$('#rlMsg').className='';rlBusy=false;$('#rlGo').disabled=false;d.hidden=false;$('#rlCode').focus()}
+function closeRelink(){$('#rlDlg').hidden=true;rlBusy=false}
+function goRelink(){
+  if(rlBusy)return;const v=$('#rlCode').value.toUpperCase().replace(/[^A-Z]/g,''),m=$('#rlMsg');
+  if(v.length!==4){m.textContent='The code is 4 letters.';m.className='bad';return}
+  if(link.linked()&&v===link.code()){m.textContent=`You're already linked to TV ${v}.`;m.className='ok';return}
+  rlBusy=true;$('#rlGo').disabled=true;m.textContent='Connecting…';m.className='';
+  link.connect(v,r=>{rlBusy=false;$('#rlGo').disabled=false;
+    if(r==='ok'){m.textContent=`Linked to TV ${v}!`;m.className='ok';setTimeout(closeRelink,800)}
+    else{m.textContent=`Couldn't reach TV ${v}. Check the code on the TV and try again.`+(link.linked()?` You're still linked to TV ${link.code()}.`:'');m.className='bad';$('#rlCode').select()}})}
+$('#rlGo').onclick=goRelink;$('#rlCancel').onclick=closeRelink;
+$('#rlCode').addEventListener('keydown',e=>{if(e.key==='Enter')goRelink();if(e.key==='Escape')closeRelink()});
+$('#rlDlg').addEventListener('click',e=>{if(e.target.id==='rlDlg')closeRelink()});
 els.grid.addEventListener('click',e=>{if(view!=='play')return;const s=e.target.closest('.slot');if(s&&!s.classList.contains('none'))A.rev(+s.dataset.i)});
 document.addEventListener('keydown',e=>{if(view!=='play'||e.target.closest('input,textarea,select'))return;const k=e.key.toLowerCase();if(k>='1'&&k<='8')A.rev(+k-1);else if(k==='x')G.ph==='steal'?A.missed():A.strike();else if(k==='n'&&G.ph==='done')allUp()?A.next():A.rest();else if(k==='z')A.undo()});
 
@@ -840,32 +871,48 @@ function peerLink(){
     };open();
     $('#newCode').onclick=()=>{try{peer&&peer.destroy()}catch(e){}conns=[];code=newCode();store.set('feud.tv',code);G=null;slotKey='';$('#tvCode').hidden=true;$('#waitMsg').textContent='Getting a new code…';render();tries=0;open()};
   }
-  async function connect(c){
-    code=c.toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4)return;
-    store.set('feud.code',code);
-    state='connecting';render();
-    try{await load()}catch(e){state='fail';render();return}
+  let onPeerErr=null;
+  async function ensurePeer(){
+    await load();
     if(peer&&!peer.destroyed&&peer.disconnected){try{peer.destroy()}catch(e){}peer=null}
-    if(!peer||peer.destroyed){peer=new Peer(window.FEUD_PEER||{});await new Promise(r=>{peer.on('open',r);peer.on('error',()=>{state='fail';render();r()})})}
-    if(state==='fail')return;
-    drop();
-    /* every handler checks it still belongs to the current link, so an old TV's late "closed" signal can't knock out the new one */
-    const lk=conn=peer.connect(PRE+code,{reliable:true});
-    lk.on('open',()=>{if(conn!==lk)return;state='ok';try{lk.send({vol})}catch(e){}push();render()});
+    if(peer&&!peer.destroyed)return true;
+    peer=new Peer(window.FEUD_PEER||{});
+    return await new Promise(r=>{peer.on('open',()=>r(true));
+      /* a code nobody is using shows up here as "peer-unavailable" */
+      peer.on('error',e=>{if(onPeerErr){const f=onPeerErr;onPeerErr=null;f();return}r(false)})});
+  }
+  /* every handler checks it still belongs to the current link, so an old TV's late "closed" signal can't knock out the new one */
+  function wire(lk){
     lk.on('data',d=>{if(conn!==lk)return;if(d&&d.need)push();if(d&&d.tested)onTested(d)});
     lk.on('close',()=>{if(conn!==lk)return;state='lost';render()});
     lk.on('error',()=>{if(conn!==lk)return;state='fail';render()});
-    setTimeout(()=>{if(conn===lk&&state==='connecting'){state='fail';render()}},9000);
   }
-  /* let go of the current TV: tell it to go back to its code screen, then close */
-  function drop(){const c=conn;conn=null;if(!c)return;try{if(c.open)c.send({idle:1})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},150)}
+  /* open a link to a TV; the current TV (if any) stays linked until the new one answers */
+  async function connect(c,cb){
+    const nc=String(c||'').toUpperCase().replace(/[^A-Z]/g,'');if(nc.length!==4){cb&&cb('bad');return}
+    const keep=state==='ok'&&conn&&conn.open;
+    if(!keep){code=nc;store.set('feud.code',nc);state='connecting';render()}
+    let ok=false;try{ok=await ensurePeer()}catch(e){}
+    if(!ok){if(!keep){state='fail';render()}cb&&cb('fail');return}
+    if(!keep)drop();
+    const lk=peer.connect(PRE+nc,{reliable:true});let done=false;
+    if(!keep)conn=lk;
+    const fail=()=>{if(done)return;done=true;onPeerErr=null;try{lk.close()}catch(e){}if(!keep&&conn===lk){state='fail';render()}cb&&cb('fail')};
+    onPeerErr=fail;
+    lk.on('open',()=>{if(done)return;done=true;onPeerErr=null;const prev=conn;conn=lk;code=nc;store.set('feud.code',nc);$('#codeIn').value=nc;state='ok';
+      if(keep&&prev!==lk)dropLink(prev);try{lk.send({vol})}catch(e){}push();render();cb&&cb('ok')});
+    lk.on('error',fail);wire(lk);
+    setTimeout(fail,9000);
+  }
+  /* let go of a TV: tell it to go back to its code screen, then close */
+  function dropLink(c){if(!c)return;try{if(c.open)c.send({idle:1})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},150)}
+  function drop(){const c=conn;conn=null;dropLink(c)}
   $('#codeGo').onclick=()=>connect($('#codeIn').value);
   $('#codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')connect($('#codeIn').value)});
   $('#codeIn').value=store.get('feud.code')||'';
   return{
     linked:()=>state==='ok',
-    state:()=>state,code:()=>code,connect:c=>connect(c),
-    relink(){drop();state='off';$('#codeIn').value='';store.set('feud.code','');setTimeout(()=>{scrollTo(0,0);$('#codeIn').focus()},60)},
+    state:()=>state,code:()=>code,connect:(c,cb)=>connect(c,cb),
     send(g){if(conn&&conn.open)try{conn.send(g)}catch(e){}},
     render(){
       if(view==='board')startBoard();

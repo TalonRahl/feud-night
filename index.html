@@ -193,6 +193,10 @@ Paddington 12"></textarea>
 .slot.late .back{background:linear-gradient(#5a6c9c,#38466e)}
 .back em{font-style:normal;overflow:hidden;text-overflow:ellipsis}
 .back i{font-style:normal;font-family:Anton;background:var(--bg);padding:.06em .4em;border-radius:.2em;font-size:1.15em;flex:none}
+.pk{display:none}
+#game.peek .slot:not(.up) .front{justify-content:flex-start;gap:12px;padding:0 12px}
+#game.peek .slot:not(.up) .pk{display:block;flex:1;font-weight:800;font-size:clamp(12px,1.9vw,26px);color:var(--gold);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}
+#host.hideAns #hAns button:not(.on) span:nth-child(2),#host.hideAns #hAns button:not(.on) span:nth-child(3){visibility:hidden}
 .slot.none .front{background:#0a1f55;border-color:#17327c}.slot.none .front span{display:none}
 .play .slot:not(.none){cursor:pointer}
 #dock{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -268,8 +272,8 @@ Paddington 12"></textarea>
   <h3>Give the pot by hand</h3>
   <div class="mg"><button class="gold" data-a="aw0" id="maw0"></button><button class="gold" data-a="aw1" id="maw1"></button></div>
   <h3>Host</h3>
-  <div class="mg" style="margin-bottom:6px"><button class="wide" data-a="imhost" style="grid-column:1/-1">I'm the host · show every answer on this device</button></div>
-  <p class="note" id="imMsg" style="margin:0 0 14px">Answers missing or blank? Tap this. Nothing gets revealed on the TV.</p>
+  <div class="mg" style="margin-bottom:6px"><button class="wide" data-a="peek" id="peekBtn" style="grid-column:1/-1">Hide answers</button></div>
+  <p class="note" id="imMsg" style="margin:0 0 14px">Only changes this screen. Nothing is revealed on the TV.</p>
   <h3>Round</h3>
   <div class="mg"><button data-a="swap">Switch control</button><button data-a="refo">Back to face-off</button><button data-a="skip">Skip this question</button><button data-a="finish">End game now</button><button data-a="relink">Link a different TV</button></div>
   <h3>Sound</h3>
@@ -413,6 +417,7 @@ const prefs=store.get('feud.prefs')||{};
 tA.value=prefs.a||'Team 1';tB.value=prefs.b||'Team 2';nR.value=prefs.r||'300';paste.value=prefs.p||'';
 $('#crowd').value=prefs.c||'0';$('#kw').value=prefs.k||'';
 let src=prefs.s==='paste'?'paste':'bank';
+const peek=Object.assign({host:true,play:false},store.get('feud.peek')||{});
 let boardTried=false,G=null,hist=[],view='',lastFx=0,slotKey='',moreOpen=false;
 const savePrefs=()=>store.set('feud.prefs',{role:prefs.role,a:tA.value,b:tB.value,r:nR.value,p:paste.value,s:src,c:$('#crowd').value,k:$('#kw').value});
 
@@ -565,11 +570,12 @@ const A={
   finish:()=>act(()=>{G.over=true;fx('end');moreOpen=false}),
   aw0:()=>act(()=>{give(0);moreOpen=false}),aw1:()=>act(()=>{give(1);moreOpen=false}),
   undo:()=>{if(view==='board'||!hist.length)return;G=JSON.parse(hist.pop());lastFx=G.fx.n;save();render()},
-  more:()=>{moreOpen=true;$('#imMsg').textContent='Answers missing or blank? Tap this. Nothing gets revealed on the TV.';render()},
+  more:()=>{moreOpen=true;render()},
   relink:()=>{moreOpen=false;render();openRelink()},close:()=>{moreOpen=false;render()},
   menu:()=>{moreOpen=false;location.hash=''},
   again:()=>{moreOpen=false;if(view==='board')return;prefs.role='host';location.hash='';setTimeout(()=>{$('#hostSetup').hidden=false;const t=$('#tA').closest('.card');t&&t.scrollIntoView({block:'start'});t&&$('#tA').focus({preventScroll:true})},50)},
   exit:()=>{moreOpen=false;if(view==='board'){G=null;slotKey='';store.set('feud.board',null)}location.hash=''},
+  peek:()=>{if(view==='board')return;const k=view==='play'?'play':'host';peek[k]=!peek[k];store.set('feud.peek',peek);render()},
   imhost:()=>{if(!G||view==='board')return;const m=$('#imMsg');
     if(bankState==='loading'){m.textContent='Still loading the survey questions. Try again in a second.';return}
     const r=restoreAnswers(G),fmLost=G.fm&&G.fm.tv;
@@ -779,7 +785,7 @@ function renderBoard(){
   const[st,sc]=statusText();$('#status').textContent=st;$('#status').className=sc;
   const n=q.a.length<=4?4:q.a.length<=6?6:8,key=G.ri+':'+q.q+':'+n;
   if(key!==slotKey){slotKey=key;els.grid.style.gridTemplateRows=`repeat(${n/2},minmax(38px,1fr))`;
-    els.grid.innerHTML=Array.from({length:n},(_,i)=>{const a=q.a[i];return a?`<div class="slot" data-i="${i}" role="button" aria-label="Answer ${i+1}"><div class="face front"><span>${i+1}</span></div><div class="face back"><em>${esc(a[0])}</em><i>${+a[1]}</i></div></div>`:'<div class="slot none"><div class="face front"><span></span></div></div>'}).join('')}
+    els.grid.innerHTML=Array.from({length:n},(_,i)=>{const a=q.a[i];return a?`<div class="slot" data-i="${i}" role="button" aria-label="Answer ${i+1}"><div class="face front"><span>${i+1}</span><small class="pk">${esc(a[0])}${a[0]?' · '+(+a[1]):''}</small></div><div class="face back"><em>${esc(a[0])}</em><i>${+a[1]}</i></div></div>`:'<div class="slot none"><div class="face front"><span></span></div></div>'}).join('')}
   els.grid.querySelectorAll('.slot[data-i]').forEach(s=>{const i=+s.dataset.i,a=q.a[i];if(a&&G.rev[i]){s.querySelector('.back em').textContent=a[0];s.querySelector('.back i').textContent=+a[1]}s.classList.toggle('long',!!a&&a[0].length>17);s.classList.toggle('up',!!G.rev[i]);s.classList.toggle('late',!!(G.late&&G.late[i]))});
   if(view==='play'){const c=controls();els.dock.innerHTML=c.btns.map(([a,l,k])=>`<button class="${k}" data-a="${a}">${esc(l)}</button>`).join('')+`<p id="tip">${esc(c.tip)}</p>`}
 }
@@ -805,6 +811,7 @@ function renderMore(){
   $('#adj').innerHTML=G.teams.map((t,i)=>`<div class="adj"><b>${esc(t.n)} · ${t.s}</b>${[-10,-1,1,10].map(d=>`<button class="ghost" data-adj="${i},${d}">${d>0?'+':''}${d}</button>`).join('')}</div>`).join('');
   $('#maw0').textContent=G.teams[0].n+' gets pot';$('#maw1').textContent=G.teams[1].n+' gets pot';
   $('#maw0').disabled=$('#maw1').disabled=!!G.aw;
+  const on=view==='play'?peek.play:peek.host;$('#peekBtn').textContent=on?'Hide answers':'Show answers';
 }
 function renderOver(){
   const show=!!(G&&G.over&&!G.fm&&!G.fmOnly&&(view==='board'||view==='play'));$('#over').hidden=!show;if(!show)return;
@@ -837,6 +844,7 @@ function render(){
   const fmTvOn=fmOn()&&(view==='board'||view==='play');
   els.setup.hidden=!!view;els.game.hidden=!(view==='board'||view==='play')||fmTvOn;els.host.hidden=view!=='host';$('#fmBoard').hidden=!fmTvOn;if(!fmTvOn)tvPrev=null;
   els.dock.hidden=view!=='play';els.game.classList.toggle('play',view==='play');
+  els.game.classList.toggle('peek',view==='play'&&peek.play);els.host.classList.toggle('hideAns',!peek.host);
   $('#tvBar').hidden=view!=='board';
   $('#wait').hidden=!(view==='board'&&!G);
   $('#sndTip').hidden=!(view==='board'&&!heard);

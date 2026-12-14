@@ -212,7 +212,7 @@ Paddington 12"></textarea>
   <div id="grid"></div>
   <div id="dock"></div>
 </main>
-<div id="tvBar" hidden><span id="tvSmall" style="align-self:center;font-weight:800;font-size:14px;color:var(--mut)"></span><button class="ghost" id="fsBtn">Full screen</button></div>
+<div id="tvBar" hidden><span id="tvSmall" style="align-self:center;font-weight:800;font-size:14px;color:var(--mut)"></span><button class="ghost" id="newCode">New code</button><button class="ghost" id="fsBtn">Full screen</button></div>
 <div id="xs" aria-hidden="true"><div></div></div>
 <div id="sndTip" hidden>Tap anywhere to turn on sound</div>
 <div id="wait" hidden><div><h2>Waiting for the host</h2><div id="tvCode" hidden></div><p id="waitMsg">Getting a code for this TV…</p></div></div>
@@ -223,7 +223,7 @@ Paddington 12"></textarea>
   <h3>Give the pot by hand</h3>
   <div class="mg"><button class="gold" data-a="aw0" id="maw0"></button><button class="gold" data-a="aw1" id="maw1"></button></div>
   <h3>Round</h3>
-  <div class="mg"><button data-a="swap">Switch control</button><button data-a="refo">Back to face-off</button><button data-a="skip">Skip this question</button><button data-a="finish">End game now</button></div>
+  <div class="mg"><button data-a="swap">Switch control</button><button data-a="refo">Back to face-off</button><button data-a="skip">Skip this question</button><button data-a="finish">End game now</button><button data-a="relink">Link a different TV</button></div>
   <div class="mg"><button class="ghost" data-a="menu">Main menu</button><button class="gold" data-a="close">Done</button></div>
 </div></div>
 
@@ -359,7 +359,8 @@ const A={
   finish:()=>act(()=>{G.over=true;fx('end');moreOpen=false}),
   aw0:()=>act(()=>{give(0);moreOpen=false}),aw1:()=>act(()=>{give(1);moreOpen=false}),
   undo:()=>{if(view==='board'||!hist.length)return;G=JSON.parse(hist.pop());lastFx=G.fx.n;save();render()},
-  more:()=>{moreOpen=true;render()},close:()=>{moreOpen=false;render()},
+  more:()=>{moreOpen=true;render()},
+  relink:()=>{moreOpen=false;link.relink();render()},close:()=>{moreOpen=false;render()},
   menu:()=>{moreOpen=false;location.hash=''}
 };
 function sdWin(t){act(()=>{const q=cur();G.rev[0]=true;const p=q.a[0][1]*mult(G.ri);G.teams[t].s+=p;G.aw={t,p};G.ph='done';G.over=true;fx('end')})}
@@ -438,7 +439,7 @@ function renderMore(){
   $('#maw0').disabled=$('#maw1').disabled=!!G.aw;
 }
 function renderOver(){
-  const show=!!(G&&G.over&&view!=='host');$('#over').hidden=!show;if(!show)return;
+  const show=!!(G&&G.over&&(view==='board'||view==='play'));$('#over').hidden=!show;if(!show)return;
   const[a,b]=G.teams;
   $('#ovTitle').textContent=a.s===b.s?"It's a tie!":(a.s>b.s?a.n:b.n)+' win!';
   $('#ovScore').textContent=`${a.n} ${a.s} · ${b.n} ${b.s}`;
@@ -503,18 +504,21 @@ function peerLink(){
     if(started)return;started=true;
     try{await load()}catch(e){$('#waitMsg').textContent="Couldn't load the linking tool. Check the internet connection and reload.";return}
     code=store.get('feud.tv')||newCode();
+    let tries=0;
     const open=()=>{peer=new Peer(PRE+code,window.FEUD_PEER||{});
       peer.on('open',()=>{store.set('feud.tv',code);state='ready';$('#tvCode').hidden=false;$('#tvCode').textContent=code;$('#tvSmall').textContent='TV code '+code;$('#waitMsg').textContent='On your iPhone, open this page, tap Host on this phone, and type this code.';render()});
       peer.on('connection',c=>{conns.push(c);c.on('data',applyRemote);c.on('open',()=>c.send({need:1}));c.on('close',()=>{conns=conns.filter(x=>x!==c)})});
-      peer.on('error',e=>{if(e&&e.type==='unavailable-id'){code=newCode();try{peer.destroy()}catch(_){}open()}});
+      peer.on('error',e=>{if(e&&e.type==='unavailable-id'){try{peer.destroy()}catch(_){}if(++tries>3){code=newCode();tries=0}setTimeout(open,tries?2500:0)}});
       peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
     };open();
+    $('#newCode').onclick=()=>{try{peer&&peer.destroy()}catch(e){}conns=[];code=newCode();store.set('feud.tv',code);G=null;slotKey='';$('#tvCode').hidden=true;$('#waitMsg').textContent='Getting a new code…';render();tries=0;open()};
   }
   async function connect(c){
     code=c.toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4)return;
     store.set('feud.code',code);
     state='connecting';render();
     try{await load()}catch(e){state='fail';render();return}
+    if(peer&&!peer.destroyed&&peer.disconnected){try{peer.destroy()}catch(e){}peer=null}
     if(!peer||peer.destroyed){peer=new Peer(window.FEUD_PEER||{});await new Promise(r=>{peer.on('open',r);peer.on('error',()=>{state='fail';render();r()})})}
     if(state==='fail')return;
     try{conn&&conn.close()}catch(e){}
@@ -529,6 +533,7 @@ function peerLink(){
   $('#codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')connect($('#codeIn').value)});
   $('#codeIn').value=store.get('feud.code')||'';
   return{
+    relink(){try{conn&&conn.close()}catch(e){}conn=null;state='off';$('#codeIn').value='';store.set('feud.code','')},
     send(g){if(conn&&conn.open)try{conn.send(g)}catch(e){}},
     render(){
       if(view==='board')startBoard();
@@ -541,7 +546,7 @@ function peerLink(){
   };
 }
 
-addEventListener('hashchange',render);
+addEventListener('hashchange',()=>{render();push()});
 render();
 }
 </script>

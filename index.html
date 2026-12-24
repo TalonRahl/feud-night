@@ -380,6 +380,67 @@ Paddington 12"></textarea>
 @keyframes fmBan{0%{opacity:0;transform:scale(.6)}10%{opacity:1;transform:scale(1.06)}16%{transform:none}84%{opacity:1}100%{opacity:0}}
 @media (max-width:700px) and (orientation:portrait){.fmCols{grid-template-columns:1fr}}
 </style>
+<style>
+/* ---------- TV screen on any device: computer, iPad, iPhone, upright or sideways ---------- */
+body.tv{--bar:46px}
+body.tv #game,body.tv #fmBoard{height:calc(100vh - var(--sat) - var(--sab) - var(--bar));height:calc(100dvh - var(--sat) - var(--sab) - var(--bar));padding-bottom:2px}
+body.tv #tvBar{right:calc(12px + var(--sar));bottom:calc(5px + var(--sab));height:36px}
+body.tv #tvBar button{white-space:nowrap}
+body.tv #sndTip{left:calc(12px + var(--sal));bottom:calc(6px + var(--sab))}
+body.tv #wait{padding:calc(12px + var(--sat)) calc(16px + var(--sar)) calc(var(--sab) + var(--bar)) calc(16px + var(--sal))}
+body.tv #over{padding:calc(12px + var(--sat)) calc(16px + var(--sar)) calc(12px + var(--sab)) calc(16px + var(--sal))}
+body.tv #tvCode{font-size:clamp(56px,min(16vw,30vh),180px);line-height:1.15}
+/* answers size themselves to their tile */
+body.tv #grid{grid-auto-rows:minmax(0,1fr)}
+body.tv .front span{font-size:clamp(12px,min(42cqh,12cqw),84px)}
+body.tv .back{font-size:clamp(11px,min(36cqh,8.2cqw),96px);padding:0 3cqw;gap:2.5cqw;line-height:1.05;letter-spacing:.01em}
+body.tv .back em{text-overflow:clip;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+body.tv .slot.long .back em{font-size:.8em}
+body.tv #q{font-size:clamp(17px,min(3.6vw,5.4vh),44px)}
+/* Fast Money rows too */
+body.tv .fmRow>span{container-type:size}
+body.tv .fmRow .t{padding:0 .35em}
+body.tv .fmRow .t em{font-size:clamp(11px,min(52cqh,9cqw),54px);line-height:1.05}
+body.tv .fmRow .t.long em{white-space:normal;font-size:clamp(10px,min(38cqh,7.4cqw),40px);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+body.tv .fmRow .p em{font-size:clamp(14px,min(64cqh,44cqw),64px);line-height:1}
+@media (orientation:portrait){
+ body.tv .fmRow{grid-template-columns:1fr 22%}
+ body.tv .fmRow .t em{font-size:clamp(11px,min(52cqh,11cqw),54px)}
+ body.tv .fmRow .t.long em{font-size:clamp(10px,min(38cqh,9.5cqw),40px);-webkit-line-clamp:3}
+ body.tv #q{font-size:clamp(19px,4.4vw,44px)}
+ body.tv .team b{font-size:clamp(14px,2.6vw,26px)}
+}
+@media (max-width:560px) and (orientation:portrait){
+ body.tv #sndTip{bottom:calc(var(--bar) + var(--sab) + 4px)}
+ body.tv .fmTv h1{font-size:30px}body.tv #fmTvClk{font-size:48px}
+ body.tv .fmCols{gap:8px;padding:8px 10px}body.tv .fmCol{gap:5px}
+}
+/* phone on its side: very little height, so everything above the answers gets compact */
+@media (max-height:520px) and (orientation:landscape){
+ body.tv{--bar:32px}
+ body.tv #game{gap:4px;padding-top:4px}
+ body.tv #tvBar{height:26px;bottom:calc(3px + var(--sab))}
+ body.tv #tvBar button{min-height:26px;padding:0 10px;font-size:12px}
+ body.tv #fsBtn br{display:none}
+ body.tv #sndTip{padding:2px 12px;font-size:12px;bottom:calc(4px + var(--sab))}
+ body.tv .team{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 10px}
+ body.tv .team b{font-size:16px}
+ body.tv .team .big{font-size:clamp(24px,9vh,38px)}
+ body.tv .pot{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:12px;padding:1px 14px}
+ body.tv .pot small{grid-column:1/-1;font-size:11px;line-height:1.3}
+ body.tv .pot .big{font-size:clamp(22px,8vh,34px)}
+ body.tv .marks i{width:18px;height:18px}
+ body.tv #q{padding:3px 12px;font-size:clamp(15px,5vh,22px)}
+ body.tv #status{font-size:clamp(13px,4vh,17px)}
+ body.tv #grid{padding:4px;gap:4px}
+ body.tv .back,body.tv .slot.long .back em{line-height:1}
+ body.tv #fmBoard{gap:4px;padding-top:4px}
+ body.tv .fmTv h1{font-size:26px}body.tv #fmTvClk{font-size:32px;border-width:2px}
+ body.tv .fmTv>div{display:flex;align-items:baseline;gap:14px}
+ body.tv .fmCols{padding:4px 8px;border-width:3px}body.tv .fmCol{gap:3px}
+ body.tv .fmTotal{border-width:2px}body.tv .fmTotal b{font-size:26px}
+}
+</style>
 <main id="fmBoard" hidden>
   <div class="fmTv"><div><h1>Fast Money</h1><p id="fmFam"></p></div><b id="fmTvClk">20</b></div>
   <div class="fmCols"><div class="fmCol" id="fmC0"></div><div class="fmCol" id="fmC1"></div></div>
@@ -727,7 +788,7 @@ function renderFmBoard(){
     col.querySelectorAll('.fmRow').forEach((row,i)=>{const x=F.rows[pl][i],cov=pl===0&&cover;
       row.classList.toggle('cov',cov);row.classList.toggle('zero',!!x&&x.p===0);
       if(!x)row.classList.remove('fresh');else if(prev&&!prev[pl][i])row.classList.add('fresh');
-      row.querySelector('.t em').textContent=x&&!cov?(x.t||'—'):'';row.querySelector('.p em').textContent=x&&!cov?x.p:''})});
+      row.querySelector('.t em').textContent=x&&!cov?(x.t||'—'):'';row.querySelector('.t').classList.toggle('long',!!x&&x.t.length>15);row.querySelector('.p em').textContent=x&&!cov?x.p:''})});
   const tot=F.tot[0]+F.tot[1];$('#fmTvTot').textContent=tot;
   $('#fmTvTotal').classList.toggle('won',F.won);$('#fmTvGoal').textContent=F.won?'Winner!':st==='end'?`${200-tot} short`:'Goal 200';
   fmTick();
@@ -785,7 +846,7 @@ function renderBoard(){
   $('#q').textContent=q.q;
   const[st,sc]=statusText();$('#status').textContent=st;$('#status').className=sc;
   const n=q.a.length<=4?4:q.a.length<=6?6:8,key=G.ri+':'+q.q+':'+n;
-  if(key!==slotKey){slotKey=key;els.grid.style.gridTemplateRows=`repeat(${n/2},minmax(38px,1fr))`;
+  if(key!==slotKey){slotKey=key;els.grid.style.gridTemplateRows=`repeat(${n/2},minmax(${view==='board'?0:38}px,1fr))`;
     els.grid.innerHTML=Array.from({length:n},(_,i)=>{const a=q.a[i];return a?`<div class="slot" data-i="${i}" role="button" aria-label="Answer ${i+1}"><div class="face front"><span>${i+1}</span><small class="pk">${esc(a[0])}${a[0]?' · '+(+a[1]):''}</small></div><div class="face back"><em>${esc(a[0])}</em><i>${+a[1]}</i></div></div>`:'<div class="slot none"><div class="face front"><span></span></div></div>'}).join('')}
   els.grid.querySelectorAll('.slot[data-i]').forEach(s=>{const i=+s.dataset.i,a=q.a[i];if(a&&G.rev[i]){s.querySelector('.back em').textContent=a[0];s.querySelector('.back i').textContent=+a[1]}s.classList.toggle('long',!!a&&a[0].length>17);s.classList.toggle('up',!!G.rev[i]);s.classList.toggle('late',!!(G.late&&G.late[i]))});
   if(view==='play'){const c=controls();els.dock.innerHTML=c.btns.map(([a,l,k])=>`<button class="${k}" data-a="${a}">${esc(l)}</button>`).join('')+`<p id="tip">${esc(c.tip)}</p>`}
@@ -846,7 +907,7 @@ function render(){
   els.setup.hidden=!!view;els.game.hidden=!(view==='board'||view==='play')||fmTvOn;els.host.hidden=view!=='host';$('#fmBoard').hidden=!fmTvOn;if(!fmTvOn)tvPrev=null;
   els.dock.hidden=view!=='play';els.game.classList.toggle('play',view==='play');
   els.game.classList.toggle('peek',view==='play'&&peek.play);els.host.classList.toggle('hideAns',!peek.host);
-  $('#tvBar').hidden=view!=='board';
+  $('#tvBar').hidden=view!=='board';document.body.classList.toggle('tv',view==='board');
   $('#wait').hidden=!(view==='board'&&!G);
   $('#sndTip').hidden=!(view==='board'&&!heard);
   if(!view)renderSetup();
@@ -875,6 +936,8 @@ $('#fmOnly').onclick=()=>{G=null;const f=newFm('');if(!f){$('#qCount').textConte
   hist=[];lastFx=0;savePrefs();save();location.hash='host';wake()};
 $('#resHost').onclick=()=>{location.hash='host';wake()};
 const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+/* some phones don't let a web page go fullscreen: hide the button there instead of showing one that does nothing */
+if(!(document.fullscreenEnabled||document.webkitFullscreenEnabled))$('#fsBtn').style.display='none';
 function fsLabel(){$('#fsBtn').innerHTML=isFs()?'Exit<br>Fullscreen':'Fullscreen'}
 $('#fsBtn').onclick=()=>{const d=document.documentElement;try{const p=isFs()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(d.requestFullscreen||d.webkitRequestFullscreen).call(d);p&&p.then&&p.then(fsLabel,()=>{})}catch(e){}setTimeout(fsLabel,300)};
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);

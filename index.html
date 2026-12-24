@@ -13,7 +13,8 @@
 :root{color-scheme:dark;--bg:#06143a;--blue:#0b2a6b;--tile:#16409e;--gold:#ffc83d;--red:#e5322d;--green:#2fbf71;--ink:#fff;--mut:#b4c2e6;--deep:#000c2a}
 *{box-sizing:border-box;min-width:0}
 html,body{min-height:100%}
-body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1b49b4 0,var(--bg) 62%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;touch-action:manipulation;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1b49b4 0,var(--bg) 62%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;touch-action:manipulation;padding:var(--sat) var(--sar) var(--sab) var(--sal)}
 h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.02em;line-height:1.05}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{min-height:44px;border:0;border-radius:12px;padding:10px 14px;background:var(--tile);color:#fff;font-weight:800;cursor:pointer}
@@ -167,7 +168,7 @@ Paddington 12"></textarea>
 </main>
 
 <style>
-#game{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:8px;padding:10px 12px;max-width:1500px;margin:0 auto}
+#game{height:calc(100vh - var(--sat) - var(--sab));height:calc(100dvh - var(--sat) - var(--sab));display:flex;flex-direction:column;gap:8px;padding:10px 12px;max-width:1500px;margin:0 auto}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}
 .team{background:var(--blue);border:3px solid #2d5bd0;border-radius:14px;padding:4px 10px;text-align:center;transition:border-color .2s,box-shadow .2s,transform .2s}
 .team.on{border-color:var(--gold);box-shadow:0 0 24px rgba(255,200,61,.6);transform:scale(1.03)}
@@ -342,7 +343,7 @@ Paddington 12"></textarea>
 .fmRes b{font-family:Anton,Impact,sans-serif;font-size:72px;font-weight:400;color:var(--gold);display:block;line-height:1}
 </style>
 <style>
-#fmBoard{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:1.6vh;padding:2vh 3vw;max-width:1600px;margin:0 auto}
+#fmBoard{height:calc(100vh - var(--sat) - var(--sab));height:calc(100dvh - var(--sat) - var(--sab));display:flex;flex-direction:column;gap:1.6vh;padding:2vh 3vw;max-width:1600px;margin:0 auto}
 .fmTv{display:flex;align-items:center;justify-content:space-between;gap:3vw}
 .fmTv h1{font-size:clamp(30px,8vh,96px);color:var(--gold);margin:0;letter-spacing:.04em;text-shadow:0 4px 0 #8a5a00,0 0 30px rgba(255,200,61,.35)}
 #fmFam{margin:0;color:var(--mut);font-weight:800;font-size:clamp(14px,2.6vh,28px)}
